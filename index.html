@@ -61,6 +61,12 @@ main{display:grid;gap:16px;padding:0 max(16px,calc(50% - 620px)) calc(110px + en
 .sb i{grid-column:1/-1;height:9px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:2px}
 .sb u{display:block;height:100%;border-radius:99px;transition:width .5s}
 .sb.low b{color:var(--acc)}
+.eff{margin-top:12px;background:var(--soft);border-radius:16px;padding:6px 12px}
+.eff summary{cursor:pointer;font-weight:800;padding:6px 0}
+.eff ul{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
+.eff li{font-size:13px;line-height:1.4;background:var(--card);border-radius:12px;padding:6px 10px}
+.eff li b{display:block;font-size:14px}
+.eff li.off{opacity:.55}.eff li.set{box-shadow:0 0 0 2px var(--acc)}
 .spBtn{width:100%;margin-top:10px;background:var(--acc2);color:var(--bg);font-weight:800;font-size:17px}
 .spBtn.cool{background:var(--soft);color:var(--sub)}
 .bubble{margin-top:12px;background:var(--soft);padding:10px 14px;border-radius:16px;font-weight:700}
@@ -124,6 +130,7 @@ main{display:grid;gap:16px;padding:0 max(16px,calc(50% - 620px)) calc(110px + en
   <p class="small hide" id="stGood" style="margin:6px 0 0;color:var(--acc);font-weight:800">ぜんぶ60以上！ ごはんのなかよし度が1.5倍</p>
   <div class="bubble" id="bubble"></div>
   <button class="spBtn" data-act="sanpo" id="spBtn">へやんぽにいく</button>
+  <details class="eff" id="effBox"><summary id="effSum">おへやの効果</summary><ul id="effList"></ul></details>
   <div class="stats">
     <div><b id="stToday">0</b><span class="small">きょうできた</span></div>
     <div id="stStreakBox"><b id="stStreak">0</b><span class="small">れんぞく日</span></div>
@@ -810,9 +817,52 @@ function clampSt(v){return Math.max(0,Math.min(100,v))}
 function decay(){
   const now=Date.now(),h=(now-S.st.t)/36e5;if(h<.02)return;
   const t=S.st;
-  t.food=clampSt(t.food-4*h);t.exercise=clampSt(t.exercise-3*[1,.8,.6][S.roomLv||0]*h);t.happy=clampSt(t.happy-2.5*h);
-  t.health=clampSt(t.health+((t.food<25||t.exercise<25)?-1.5:1)*h);
+  const m=effMult();
+  t.food=clampSt(t.food-4*m.food*h);t.exercise=clampSt(t.exercise-3*[1,.8,.6][S.roomLv||0]*m.exercise*h);t.happy=clampSt(t.happy-2.5*m.happy*h);
+  t.health=clampSt(t.health+((t.food<25||t.exercise<25)?-1.5*m.hd:1)*h);
   t.t=now;
+}
+// ---------- おへやの効果 ----------
+const EFF={
+  bottle:'けんこうの減りがゆっくり',wheel:'うんどうの減りがゆっくり',ladder:'うんどうの減りがゆっくり',
+  tunnel:'へやんぽのうんどうアップ',cushion:'ごきげんの減りがゆっくり',hammock:'ごきげんの減りがゆっくり',
+  house:'ねたときのけんこう回復アップ',castle:'ねたときの回復アップ・ぜんぶの減りが少しゆっくり',
+  sand:'すなあびの回復アップ',floor:'ごきげんの減りがゆっくり',pot:'ごはんのなかよし度 +10%',
+  lamp:'夜（20時〜）のタスク +5pt',garland:'タスクを終えるとごきげん +3',balloon:'タスクを終えるとごきげん +3',
+  wall:'ログインボーナス +5pt',wall2:'ログインボーナス +5pt',wall3:'ログインボーナス +5pt'
+};
+FUR.filter(f=>f.ev).forEach(f=>{EFF[f.id]=`イベント中はタスクのポイント +10%`});
+const SETS=[
+  {id:'bed',n:'ねどこセット',need:[['house','castle'],['cushion'],['hammock']],txt:'ねたときの回復がさらにアップ・ごきげん +3'},
+  {id:'party',n:'パーティーセット',need:[['garland'],['balloon'],['lamp']],txt:'タスクを終えるたびに +2pt'}
+];
+const has2=id=>(S.placed||[]).includes(id);
+const setOn=id=>{const st=SETS.find(x=>x.id===id);return st.need.every(g=>g.some(has2))};
+function effMult(){
+  const m={food:1,exercise:1,happy:1,hd:1};
+  if(has2('bottle'))m.hd*=.6;
+  if(has2('wheel'))m.exercise*=.85;if(has2('ladder'))m.exercise*=.85;
+  if(has2('cushion'))m.happy*=.85;if(has2('hammock'))m.happy*=.85;if(has2('floor'))m.happy*=.9;
+  if(has2('castle'))for(const k in m)m[k]*=.9;
+  m.exercise=Math.max(.6,m.exercise);m.happy=Math.max(.6,m.happy);return m;
+}
+function taskBonus(base){
+  let b=0;const why=[];
+  if(has2('lamp')&&new Date().getHours()>=20){b+=5;why.push('ランプ')}
+  if(setOn('party')){b+=2;why.push('パーティーセット')}
+  const ev=curEvent();if(ev&&FUR.some(f=>f.ev===ev.id&&has2(f.id))){const e=Math.max(1,Math.round(base*.1));b+=e;why.push(ev.n)}
+  return{b,why};
+}
+const sleepHeal=()=>({health:(has2('house')||has2('castle')?6:3)+(setOn('bed')?6:0),...(setOn('bed')?{happy:3}:{})});
+const wallBonus=()=>['wall','wall2','wall3'].some(has2)?5:0;
+function renderEff(){
+  const el=$('effList');if(!el||!S)return;
+  const items=[...new Set((S.placed||[]).filter(id=>EFF[id]))];
+  const ev=curEvent();
+  const rows=items.map(id=>{const f=FUR.find(x=>x.id===id);const off=f&&f.ev&&(!ev||ev.id!==f.ev);return `<li${off?' class="off"':''}><b>${f?f.n:id}</b>${EFF[id]}${off?'（イベント中だけ）':''}</li>`});
+  const sets=SETS.map(st=>{const n=st.need.filter(g=>g.some(has2)).length,on=n===st.need.length;return `<li class="${on?'set':'off'}"><b>${st.n} ${n}/${st.need.length}</b>${st.txt}${on?'':'（そろうと発動）'}</li>`});
+  el.innerHTML=(rows.length?rows.join(''):'<li class="off">おへやにアイテムを置くと、ここに効果が出るよ</li>')+sets.join('');
+  $('effSum').textContent=`おへやの効果（${items.length+SETS.filter(x=>setOn(x.id)).length}）`;
 }
 function bump(fx,quiet){for(const k in fx)S.st[k]=clampSt(S.st[k]+fx[k]);if(!quiet)save();renderStats()}
 const allGood=()=>STATS.every(x=>S.st[x.k]>=60);
@@ -1008,14 +1058,14 @@ async function hamAct(){
     await walkTo(...spot('sand',278,250));if(!ok())return;
     hamMode('walk');hamSay('すなあび〜');
     await hamWait(4000);if(!ok())return;
-    hamMode('');hamSay('すっきり！',1500);bump({health:4,happy:3});
+    hamMode('');hamSay('すっきり！',1500);bump({health:8,happy:3});
   }else if((has('house')||has('castle')||has('cushion')||has('hammock'))&&(r<.5||night&&r<.8)){
     const spots=[];if(has('house'))spots.push(spot('house',70,200));if(has('castle'))spots.push(spot('castle',70,200));if(has('cushion'))spots.push(spot('cushion',205,222));if(has('hammock'))spots.push(spot('hammock',205,110,true));
     const [x,y]=spots[Math.floor(Math.random()*spots.length)];
     await walkTo(x,y);if(!ok())return;
     hamMode('sleep');hamSay('Zzz…');
     await hamWait(7000+Math.random()*4000);if(!ok())return;
-    hamMode('');hamSay('');bump({health:3});
+    hamMode('');hamSay('');bump(sleepHeal());
   }else if(r<.88){
     {const {W,H}=RS();await walkTo(60+Math.random()*(W-120),200+Math.random()*(H-228))}if(!ok())return;bump({exercise:1},true);
   }else{hop();hamSay(PETLINE[Math.floor(Math.random()*PETLINE.length)],1600)}
@@ -1058,7 +1108,7 @@ function renderTop(){
   $('hStage').textContent=`Lv.${lv} ${stage(lv)[0]}`;
   $('expBar').style.width=(cur/40*100)+'%';
   $('expTxt').textContent=`つぎのレベルまで なかよし度 あと${40-cur}`;
-  renderStats();$('roomTag').textContent=`おへや：${RS().n}`;{const ev=curEvent(),t=$('evTag');t.classList.toggle('hide',!ev);if(ev)t.textContent=`${ev.n}イベント中（${evEnd(ev)}）`}
+  renderStats();renderEff();$('roomTag').textContent=`おへや：${RS().n}`;{const ev=curEvent(),t=$('evTag');t.classList.toggle('hide',!ev);if(ev)t.textContent=`${ev.n}イベント中（${evEnd(ev)}）`}
   $('bubble').textContent=mood();
   const st=curStreak();$('stStreak').textContent=st;$('stStreakBox').classList.toggle('fire',st>=3);
   $('stToday').textContent=S.day.count;$('stAll').textContent=S.doneAll;$('stEarn').textContent=S.earned;
@@ -1092,7 +1142,7 @@ function renderTasks(){
   updAuto();
 }
 function renderShop(){
-  const card=(it,owned)=>`<div class="item"><svg viewBox="0 0 60 60">${ICON[it.id]}</svg><b>${it.n}</b><span class="small">${it.d}${it.fx?`<br>${fxText(it.fx)}`:''}${it.e&&S.inv[it.id]?`<br>もってる：${S.inv[it.id]}こ`:''}</span>
+  const card=(it,owned)=>`<div class="item"><svg viewBox="0 0 60 60">${ICON[it.id]}</svg><b>${it.n}</b><span class="small">${it.d}${it.fx?`<br>${fxText(it.fx)}`:''}${EFF[it.id]?`<br><span style="color:var(--acc);font-weight:700">置くと：${EFF[it.id]}</span>`:''}${it.e&&S.inv[it.id]?`<br>もってる：${S.inv[it.id]}こ`:''}</span>
    <button class="buy" data-act="${it.e?'buyFood':'buy'}" data-id="${it.id}" ${owned||S.pts<it.p?'disabled':''}>${owned?'もってる':it.p+'pt'}</button></div>`;
   const lvR=S.roomLv||0;
   $('roomUp').innerHTML=ROOMS.map((r,i)=>`<div class="rsz${i===lvR?' now':''}"><svg viewBox="0 0 100 60"><rect x="${50-r.W/16}" y="${56-r.H/8}" width="${r.W/8}" height="${r.H/8}" rx="4" fill="#fde9bd" stroke="#c8945a" stroke-width="2"/><rect x="${50-r.W/16}" y="${56-r.H/8+21}" width="${r.W/8}" height="${r.H/8-21}" fill="#f3d9a4"/><circle cx="50" cy="${52}" r="4" fill="#e8a04e"/></svg><b>${r.n}</b>
@@ -1121,7 +1171,7 @@ function renderInv(){
   const fd=FOOD.find(x=>x.id===sel),fr=FUR.find(x=>x.id===sel),ac=ACC.find(x=>x.id===sel),it=fd||fr||ac,on=fr&&S.placed.includes(sel);
   if(ac){u.classList.remove('hide');const w=S.ham.wear===ac.id;u.innerHTML=`<svg viewBox="0 0 60 60">${ICON[sel]}</svg><div class="tt">${ac.n}<span>${ac.d}</span></div><button data-act="wear" class="${w?'off':''}">${w?'はずす':'つける'}</button>`;return}
   u.classList.remove('hide');
-  u.innerHTML=`<svg viewBox="0 0 60 60">${ICON[sel]}</svg><div class="tt">${it.n}<span>${fd?`${fxText(fd.fx)}・なかよし+${fd.e}・のこり${S.inv[sel]}こ`:it.d}</span></div>`+
+  u.innerHTML=`<svg viewBox="0 0 60 60">${ICON[sel]}</svg><div class="tt">${it.n}<span>${fd?`${fxText(fd.fx)}・なかよし+${fd.e}・のこり${S.inv[sel]}こ`:it.d+(EFF[sel]?`・置くと：${EFF[sel]}`:'')}</span></div>`+
     (fd?`<button data-act="useFood">あげる</button>`:`<button data-act="toggleFur" class="${on?'off':''}">${on?'しまう':'おへやに置く'}</button>`);
 }
 function render(){
@@ -1154,7 +1204,8 @@ function complete(k){
   const f=findKey(k);if(!f)return;
   let added=false;
   if(f.t){f.t.done=true;f.t.doneAt=Date.now()}else{S.daily.done.push(f.i);(S.daily.at=S.daily.at||{})[f.i]=Date.now();added=topUp()>0}
-  S.day.count++;S.doneAll++;S.st.happy=clampSt(S.st.happy+6);
+  S.day.count++;S.doneAll++;S.st.happy=clampSt(S.st.happy+6+(has2('garland')?3:0)+(has2('balloon')?3:0));
+  const tb=taskBonus(DIFF[f.d].p);if(f.t)f.t.rb=tb.b;else (S.daily.rb=S.daily.rb||{})[f.i]=tb.b;
   if(timer&&timer.key===k)stopTimer();
   const t=today();let bonus=0;
   if(S.streak.last!==t){
@@ -1168,7 +1219,7 @@ function complete(k){
   if(!f.t){const m=Math.floor(S.daily.done.length/DSTEP),bn=S.daily.bn??(S.daily.bonus?1:0);if(m>bn){db10=(m-bn)*DBONUS;S.pts+=db10;S.earned+=db10}S.daily.bn=Math.max(m,bn)}
   let gb=0;
   if(f.t&&f.t.g){const grp=S.tasks.filter(x=>x.g===f.t.g);if(grp.every(x=>x.done&&!x.gb)){grp.forEach(x=>x.gb=true);gb=DIFF[f.t.pd||0].p;S.pts+=gb;S.earned+=gb}}
-  earn(DIFF[f.d].p,'できた！');
+  earn(DIFF[f.d].p+tb.b,tb.b?`できた！（おへやボーナス込み）`:'できた！');
   if(bonus)toast(`${S.streak.n}日れんぞくボーナス +${bonus}pt${MILE[S.streak.n]?' 🎉':''}`);
   if(gb)toast(`「${f.t.p}」ぜんぶできた！ +${gb}pt`);
   if(added)toast('おすすめが1こ増えたよ');
@@ -1179,7 +1230,8 @@ function undo(k){
   if(f.t)f.t.done=false;else{S.daily.done=S.daily.done.filter(x=>x!==f.i);
     const m=Math.floor(S.daily.done.length/DSTEP),bn=S.daily.bn??(S.daily.bonus?1:0);
     if(m<bn){const r=(bn-m)*DBONUS;S.pts=Math.max(0,S.pts-r);S.earned=Math.max(0,S.earned-r)}S.daily.bn=Math.min(m,bn);S.daily.bonus=0}
-  const p=DIFF[f.d].p;S.pts=Math.max(0,S.pts-p);S.earned=Math.max(0,S.earned-p);
+  const rb=f.t?(f.t.rb||0):((S.daily.rb||{})[f.i]||0);if(f.t)f.t.rb=0;else if(S.daily.rb)S.daily.rb[f.i]=0;
+  const p=DIFF[f.d].p+rb;S.pts=Math.max(0,S.pts-p);S.earned=Math.max(0,S.earned-p);
   S.day.count=Math.max(0,S.day.count-1);S.doneAll=Math.max(0,S.doneAll-1);
   if(!S.day.count&&S.streak.last===today()&&S.streak.prev){
     const b=S.streak.bonus||0;S.pts=Math.max(0,S.pts-b);S.earned=Math.max(0,S.earned-b);
@@ -1224,8 +1276,9 @@ document.addEventListener('click',e=>{
   else if(a==='del'){S.tasks=S.tasks.filter(t=>t.id!==b.dataset.id);save();renderTasks()}
   else if(a==='buyFood'){const f=FOOD.find(x=>x.id===b.dataset.id);if(S.pts<f.p)return;S.pts-=f.p;S.inv[f.id]=(S.inv[f.id]||0)+1;save();render();toast(`${f.n}を「もちもの」に入れたよ`)}
   else if(a==='sel'){sel=sel===b.dataset.id?null:b.dataset.id;renderInv()}
-  else if(a==='toggleFur'){const f=FUR.find(x=>x.id===sel);if(!f||!S.owned.includes(f.id))return;const on=S.placed.includes(f.id);S.placed=on?S.placed.filter(x=>x!==f.id):S.placed.filter(x=>!f.grp||(FUR.find(y=>y.id===x)||{}).grp!==f.grp).concat(f.id);save();render();hop();toast(on?`${f.n}をしまったよ`:`${f.n}をおへやに置いたよ`)}
-  else if(a==='useFood'){const f=FOOD.find(x=>x.id===sel);if(!f||!(S.inv[f.id]>0))return;S.inv[f.id]--;decay();const ex=allGood()?Math.round(f.e*1.5):f.e;S.ham.exp+=ex;if(f.fx.food)S.ham.fedAt=Date.now();bump(f.fx,true);const before=1+Math.floor((S.ham.exp-ex)/40);save();render();hamEat(f.id);if(innerWidth<880)$('roomBox').scrollIntoView({behavior:'smooth',block:'start'});toast(level().lv>before?`${S.ham.name}がLv.${level().lv}になった！`:`${f.id==='stick'?`${f.n}をカジカジ`:`${f.n}をもぐもぐ`}。なかよし +${ex}`)}
+  else if(a==='toggleFur'){const f=FUR.find(x=>x.id===sel);if(!f||!S.owned.includes(f.id))return;const on=S.placed.includes(f.id);const before=SETS.filter(x=>setOn(x.id)).map(x=>x.id);S.placed=on?S.placed.filter(x=>x!==f.id):S.placed.filter(x=>!f.grp||(FUR.find(y=>y.id===x)||{}).grp!==f.grp).concat(f.id);
+    SETS.filter(x=>setOn(x.id)&&!before.includes(x.id)).forEach(x=>setTimeout(()=>toast(`${x.n}がそろった！ ${x.txt}`),2300));save();render();hop();toast(on?`${f.n}をしまったよ`:`${f.n}をおへやに置いたよ`)}
+  else if(a==='useFood'){const f=FOOD.find(x=>x.id===sel);if(!f||!(S.inv[f.id]>0))return;S.inv[f.id]--;decay();const ex=Math.round(f.e*(allGood()?1.5:1)*(has2('pot')?1.1:1));S.ham.exp+=ex;if(f.fx.food)S.ham.fedAt=Date.now();bump(f.fx,true);const before=1+Math.floor((S.ham.exp-ex)/40);save();render();hamEat(f.id);if(innerWidth<880)$('roomBox').scrollIntoView({behavior:'smooth',block:'start'});toast(level().lv>before?`${S.ham.name}がLv.${level().lv}になった！`:`${f.id==='stick'?`${f.n}をカジカジ`:`${f.n}をもぐもぐ`}。なかよし +${ex}`)}
   else if(a==='buy'){const f=FUR.find(x=>x.id===b.dataset.id);if(S.pts<f.p||S.owned.includes(f.id))return;S.pts-=f.p;S.owned.push(f.id);S.placed.push(f.id);save();render();hop();toast(`${f.n}をおへやに置いたよ。「もちもの」からしまえるよ`)}
   else if(a==='repMode'){repMode=b.dataset.v;if(repMode==='sel'&&!repDays.length)repDays=[new Date().getDay()];renderRepUI()}
   else if(a==='repDay'){const i=+b.dataset.i;repDays=repDays.includes(i)?repDays.filter(x=>x!==i):repDays.concat(i);renderRepUI()}
@@ -1261,7 +1314,7 @@ document.addEventListener('click',e=>{
   else if(a==='close')$('setM').classList.add('hide');
   else if(a==='setDaily'){const v=$('dailyIn').value;if(!v)return;S.remind.daily=v;const [h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);S.remind.last=d.getTime()<=Date.now()?today():'';save();toast(`毎日${v}に声をかけるね`)}
   else if(a==='clrDaily'){S.remind.daily='';$('dailyIn').value='';save();toast('毎日のリマインドをやめたよ')}
-  else if(a==='claimLogin'){$('lbM').classList.add('hide');if(S.login.date===today())return;const idx=S.login.n%7;S.login={date:today(),n:S.login.n+1};earn(LOGIN[idx],'ログインボーナス');setTimeout(checkRem,800)}
+  else if(a==='claimLogin'){$('lbM').classList.add('hide');if(S.login.date===today())return;const idx=S.login.n%7;S.login={date:today(),n:S.login.n+1};earn(LOGIN[idx]+wallBonus(),wallBonus()?'ログインボーナス（壁紙+5）':'ログインボーナス');setTimeout(checkRem,800)}
   else if(a==='remStart'){const r=remCur;closeRem();if(r)startTimer('m'+r.id)}
   else if(a==='remDone'){const r=remCur;closeRem();if(r&&S.tasks.find(x=>x.id===r.id&&!x.done))complete('m'+r.id)}
   else if(a==='remSnooze'){const t=remCur&&S.tasks.find(x=>x.id===remCur.id);if(t){t.remAt=Date.now()+6e5;t.remShown=false;save();renderTasks();toast('10分後にまた呼ぶね')}closeRem()}
@@ -1558,7 +1611,7 @@ function spWalk(x,y){
 function spHop(){const b=$('spBob');b.classList.remove('hop');void b.getBBox();b.classList.add('hop')}
 function spGain(ex,hp,he){
   const add=(k,v,cap)=>{const a=Math.min(v,cap-SP.g[k]);if(a>0){SP.g[k]+=a;S.st[k]=clampSt(S.st[k]+a)}};
-  add('exercise',ex,30);add('happy',hp,25);add('health',he,12);spBars();
+  const tn=has2('tunnel');add('exercise',ex+(tn?1:0),tn?40:30);add('happy',hp,25);add('health',he,12);spBars();
 }
 async function spNext(){
   if(!SP)return;const tok=++SP.tok,ok=()=>SP&&tok===SP.tok;
