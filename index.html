@@ -1,0 +1,1451 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>あでハムちゃん</title>
+<meta name="description" content="タスクをこなしてポイントを貯め、ハムスターを育てるやさしいタスク管理アプリ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#ffd84d" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1d14" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="あでハムちゃん">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#ffd84d;--card:#fffdf6;--ink:#3b2414;--sub:#7a5a40;--line:#f0dcb0;--acc:#ff6b57;--acc2:#3b2414;--soft:#fff3c4}
+@media (prefers-color-scheme:dark){:root{--bg:#2a1d14;--card:#3a2a1e;--ink:#fbefdc;--sub:#c9ae8f;--line:#57412f;--acc2:#ffd84d;--soft:#463324}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;border-radius:14px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) max(16px,calc(50% - 620px),env(safe-area-inset-right)) 12px max(16px,calc(50% - 620px),env(safe-area-inset-left));}
+header h1{font-size:24px;font-weight:800;margin:0;line-height:1.05;flex:1;letter-spacing:.02em}
+.pts{display:flex;align-items:center;gap:6px;background:var(--acc2);color:var(--bg);padding:6px 14px;border-radius:99px;font-weight:800;font-size:18px}
+.pts small{font-size:12px;font-weight:700}
+.gear{width:44px;font-size:22px;background:var(--card)}
+</style>
+<header>
+  <h1>あでハムちゃん</h1>
+  <div class="pts"><span id="ptsN">0</span><small>pt</small></div>
+  <button class="gear" data-act="settings" aria-label="せってい">⚙</button>
+</header>
+
+<style>
+main{display:grid;gap:16px;padding:0 max(16px,calc(50% - 620px)) calc(110px + env(safe-area-inset-bottom))}
+@media(min-width:880px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}#roomBox{position:sticky;top:12px}}
+.box{background:var(--card);border-radius:24px;padding:16px;box-shadow:0 3px 0 var(--line)}
+#room{width:100%;display:block;border-radius:18px;background:#fbe9c2}
+.hamline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:12px}
+.hamline b{font-size:28px;font-weight:800;line-height:1.05}
+.tag{font-size:13px;background:var(--soft);padding:2px 10px;border-radius:99px;color:var(--sub)}
+.bar{height:12px;background:var(--soft);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .5s}
+.small{font-size:13px;color:var(--sub)}
+.stbars{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px;margin-top:12px}
+.sb{display:grid;grid-template-columns:auto 1fr;align-items:baseline;font-size:13px;font-weight:700;color:var(--sub)}
+.sb b{justify-self:end;color:var(--ink);font-size:15px}
+.sb i{grid-column:1/-1;height:9px;background:var(--soft);border-radius:99px;overflow:hidden;margin-top:2px}
+.sb u{display:block;height:100%;border-radius:99px;transition:width .5s}
+.sb.low b{color:var(--acc)}
+.spBtn{width:100%;margin-top:10px;background:var(--acc2);color:var(--bg);font-weight:800;font-size:17px}
+.spBtn.cool{background:var(--soft);color:var(--sub)}
+.bubble{margin-top:12px;background:var(--soft);padding:10px 14px;border-radius:16px;font-weight:700}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px;text-align:center}
+.stats div{background:var(--soft);border-radius:14px;padding:8px 2px}
+.stats .small{font-size:12px}
+.stats .fire{background:var(--acc);color:#fff}.stats .fire .small{color:#fff}
+.stats b{display:block;font-size:24px;line-height:1.1}
+@keyframes bob{50%{transform:translateY(-3px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}30%{transform:translateY(-34px)}55%{transform:translateY(0)}75%{transform:translateY(-14px)}}
+#hamBob{animation:bob 2.4s ease-in-out infinite}
+.hop{animation:hop .9s ease-out}
+.ec{display:none}
+#hamPos{cursor:pointer}
+#hamBob,.ck,.bite,.wspin{transform-box:fill-box}
+#hamBob{transform-origin:50% 100%}
+@keyframes waddle{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg) translateY(-4px)}}
+@keyframes runb{50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes breathe{50%{transform:scale(1.03,.95)}}
+@keyframes chomp{50%{transform:scale(1.04,.95)}}
+@keyframes puff{to{transform:scale(1.6)}}
+@keyframes bite{to{transform:scale(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+#hamBob.walk{animation:waddle .36s ease-in-out infinite}
+#hamBob.run{animation:runb .16s linear infinite}
+#hamBob.sleep{animation:breathe 3s ease-in-out infinite}
+#hamBob.eat{animation:chomp .3s ease-in-out infinite}
+@keyframes sip{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(.97,1.06)}}
+#hamBob.drink{animation:sip .5s ease-in-out infinite}
+@keyframes rise{from{transform:translateY(0);opacity:1}to{transform:translateY(-26px);opacity:0}}
+@keyframes drip{0%{transform:translateY(0);opacity:1}100%{transform:translateY(18px);opacity:0}}
+.bub,.drop{opacity:0}
+.drinking .bub{animation:rise .9s ease-in infinite}.drinking .b2{animation-delay:.45s}
+.drinking .drop{animation:drip .6s ease-in infinite}
+.editing #room{outline:3px dashed var(--acc);outline-offset:3px;touch-action:none}
+.editing .furn{cursor:grab}.editing .furn.drag{cursor:grabbing;filter:drop-shadow(0 6px 4px #0004)}
+.editing #hamPos{pointer-events:none;opacity:.55}
+.roomTools{display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap}
+.roomTools .mini{min-height:40px}
+.roomTools p{flex:1 1 100%;margin:0;font-size:13px;color:var(--acc);font-weight:700}
+.eat .ck{transform-origin:center;animation:puff .3s ease-in-out infinite alternate}
+.sleep .eo{display:none}.sleep .ec{display:inline}
+.bite{transform-origin:center;animation:bite 2.6s steps(4,end) forwards}
+.wspin{transform-origin:center}
+.spin .wspin{animation:spin .7s linear infinite}
+</style>
+<style>
+#a2hs{margin:0 max(16px,calc(50% - 620px)) 12px;background:var(--card);border:3px solid var(--acc);border-radius:18px;padding:10px 12px;display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700}
+#a2hs p{margin:0;flex:1}
+</style>
+<div id="a2hs" class="hide"><p id="a2hsMsg"></p><button class="mini" data-act="a2hsOk">OK</button></div>
+<main>
+<section class="box" id="roomBox">
+  <svg id="room" viewBox="0 0 400 260" role="img" aria-label="ハムスターのおへや"></svg>
+  <div class="roomTools"><button class="mini" id="editBtn" data-act="editOn">もようがえ</button>
+    <div id="editBar" class="hide roomTools" style="margin:0;flex:1"><p>アイテムをドラッグして動かしてね</p><button class="mini" data-act="editReset">もとの位置にもどす</button><button class="mini" style="background:var(--acc);color:#fff" data-act="editOff">おわる</button></div></div>
+  <div class="hamline"><b id="hName"></b><span class="tag" id="hSp"></span><span class="tag" id="hStage"></span></div>
+  <div class="bar"><i id="expBar" style="width:0"></i></div>
+  <div class="small" id="expTxt"></div>
+  <div class="stbars" id="stBars"></div>
+  <p class="small hide" id="stGood" style="margin:6px 0 0;color:var(--acc);font-weight:800">ぜんぶ60以上！ ごはんのなかよし度が1.5倍</p>
+  <div class="bubble" id="bubble"></div>
+  <button class="spBtn" data-act="sanpo" id="spBtn">へやんぽにいく</button>
+  <div class="stats">
+    <div><b id="stToday">0</b><span class="small">きょうできた</span></div>
+    <div id="stStreakBox"><b id="stStreak">0</b><span class="small">れんぞく日</span></div>
+    <div><b id="stAll">0</b><span class="small">ぜんぶで</span></div>
+    <div><b id="stEarn">0</b><span class="small">かせいだpt</span></div>
+  </div>
+</section>
+
+<style>
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:var(--soft);padding:5px;border-radius:18px;margin-bottom:14px}
+.tabs button{font-weight:800;color:var(--sub);font-size:15px;padding:0 2px;white-space:nowrap}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 0 var(--line)}
+h2{font-size:20px;margin:6px 0 8px;line-height:1.2}
+.task{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:2px dashed var(--line)}
+.task:first-of-type{border-top:0}
+.chk{flex:none;width:44px;height:44px;border-radius:50%;border:3px solid var(--sub);display:grid;place-items:center;font-size:20px;font-weight:800;color:transparent}
+.done .chk{background:var(--acc);border-color:var(--acc);color:#fff}
+.done .tt{text-decoration:line-through;color:var(--sub)}
+.tt{flex:1;font-weight:700;overflow-wrap:anywhere}
+.lv{display:block;font-size:12px;font-weight:700;color:var(--sub)}
+.lv em{font-style:normal;color:var(--acc)}
+.mini{min-height:36px;padding:0 10px;font-size:13px;font-weight:700;background:var(--soft);border-radius:12px;flex:none}
+.x{width:36px;min-height:36px;color:var(--sub);font-size:18px;flex:none}
+form{display:grid;gap:8px;margin:10px 0 4px}
+#newT{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.autoD{display:flex;align-items:center;gap:10px;width:100%;background:var(--soft);text-align:start;padding:8px 12px;font-size:14px;font-weight:700;line-height:1.35}
+.autoD b{flex:none;background:var(--acc2);color:var(--bg);border-radius:10px;padding:4px 10px;font-size:14px}
+.autoD span{flex:1;color:var(--sub);font-weight:500;font-size:13px}
+.autoD i{flex:none;font-style:normal;font-size:12px;color:var(--sub);text-decoration:underline}
+.add{background:var(--acc);color:#fff;font-weight:800;font-size:17px}
+details summary{cursor:pointer;color:var(--sub);font-weight:700;padding:8px 0}
+.hint{background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;margin-top:12px}
+.empty{color:var(--sub);font-size:14px;padding:8px 0}
+.cnt{font-size:14px;font-weight:700;color:var(--sub);background:var(--soft);border-radius:99px;padding:2px 10px;vertical-align:middle}
+.allDone{background:var(--acc);color:#fff;border-radius:14px;padding:10px 14px;font-weight:800;margin:4px 0 8px}
+.tools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-bottom:12px}
+.tools button{background:var(--acc2);color:var(--bg);font-weight:800;font-size:16px;line-height:1.25;padding:10px 6px}
+.tools small{display:block;font-size:12px;font-weight:500;opacity:.8}
+.addRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.add.alt{background:var(--card);color:var(--acc);border:3px solid var(--acc);font-size:15px}
+.par{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+.remRow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:4px 6px 4px 14px;font-size:14px;font-weight:700;color:var(--sub)}
+.remRow input{font-size:16px;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);min-height:44px}
+.rem{display:inline-block;margin-left:6px;color:var(--ink);background:var(--soft);border-radius:8px;padding:0 6px}
+.rem.due{background:var(--acc);color:#fff}
+</style>
+<section class="box">
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabT" aria-selected="true" data-act="tab" data-v="t">タスク</button>
+    <button role="tab" id="tabS" aria-selected="false" data-act="tab" data-v="s">ショップ</button>
+    <button role="tab" id="tabI" aria-selected="false" data-act="tab" data-v="i">もちもの<span class="badge" id="invBadge"></span></button>
+    <button role="tab" id="tabF" aria-selected="false" data-act="tab" data-v="f">ともだち</button>
+  </div>
+
+  <div id="paneT">
+    <div class="tools">
+      <button data-act="pick">なにからやる？<small>ハムがえらぶよ</small></button>
+      <button data-act="work">いっしょに作業<small>となりでがんばるよ</small></button>
+    </div>
+    <h2>きょうのおすすめ <span class="cnt" id="dCnt"></span></h2>
+    <div id="dailyList"></div>
+    <h2 style="margin-top:18px">じぶんのタスク</h2>
+    <form id="addF">
+      <input id="newT" maxlength="60" placeholder="やること（例：洗濯物をとりこむ）" autocomplete="off">
+      <button type="button" class="autoD" id="autoD" data-act="cycleD"></button>
+      <label class="remRow" for="remIn"><span>⏰ リマインド（なくてもOK）</span><input type="time" id="remIn"></label>
+      <button class="add" type="submit">メモする</button>
+    </form>
+    <div id="myList"></div>
+    <details id="doneBox"><summary id="doneSum"></summary><div id="doneList"></div></details>
+    <p class="hint">大きいタスクは「メールを開く」「1行だけ書く」みたいに小さく分けてメモすると、ポイントがもらいやすくなるよ。<br>「5分だけ」を押すとタイマーが動いて、5分とりかかれたら +5pt。</p>
+  </div>
+
+<style>
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.item{background:var(--soft);border-radius:18px;padding:10px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.item svg{width:64px;height:64px;margin:0 auto}
+.item b{font-size:15px}
+.item .small{min-height:2.4em}
+.buy{background:var(--acc);color:#fff;font-weight:800;margin-top:auto}
+.buy:disabled{background:var(--line);color:var(--sub);cursor:default}
+</style>
+<style>
+.gacha{display:grid;grid-template-columns:120px minmax(0,1fr);gap:12px;align-items:center;background:var(--acc2);color:var(--bg);border-radius:22px;padding:12px 14px;margin-bottom:16px}
+.gacha svg{width:120px;height:140px}
+.gacha h2{margin:0 0 2px;font-size:24px}
+.gacha p{margin:0 0 8px;font-size:13px;opacity:.85}
+.gbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.gbtns button{background:var(--acc);color:#fff;font-weight:800;line-height:1.2;padding:6px}
+.gbtns button small{display:block;font-weight:500;font-size:11px}
+.gbtns button:disabled{opacity:.45;cursor:default}
+.gacha details{grid-column:1/-1;font-size:13px}
+.gacha summary{cursor:pointer;font-weight:700;padding:4px 0}
+.gacha ul{margin:4px 0 0;padding-left:18px;line-height:1.6}
+@keyframes crank{to{transform:rotate(360deg)}}
+.spinH #gHandle{transform-box:fill-box;transform-origin:center;animation:crank .6s ease-in-out}
+.rar{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:0 6px;color:#fff;background:#a99a8a}
+.rar.R{background:#4aa3df}.rar.SR{background:#e0a800}
+.gres{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px;margin:10px 0 14px}
+.gres div{background:var(--soft);border-radius:16px;padding:8px 4px;font-size:12px;font-weight:700;line-height:1.3;text-align:center;opacity:0;transform:scale(.6);transition:.35s}
+.gres div.on{opacity:1;transform:none}
+.gres div.SR{background:#fff1b8;box-shadow:0 0 0 3px #ffc93c}
+.gres div.R{box-shadow:0 0 0 3px #4aa3df}
+.gres svg{width:48px;height:48px;display:block;margin:0 auto}
+.gres em{display:block;font-style:normal;color:var(--acc);font-size:11px}
+@keyframes shake{0%,100%{transform:rotate(0)}25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+#gCap{width:110px;height:110px;display:block;margin:6px auto;animation:shake .25s ease-in-out 4}
+</style>
+  <div id="paneS" class="hide">
+  <div class="gacha">
+    <svg viewBox="0 0 120 140" id="gMachine"><circle cx="60" cy="48" r="44" fill="#fffdf6" opacity=".9"/>
+      <g id="gCaps"></g><rect x="18" y="84" width="84" height="52" rx="10" fill="#ff6b57"/><rect x="44" y="118" width="32" height="12" rx="4" fill="#3b2414"/>
+      <g id="gHandle"><circle cx="60" cy="102" r="11" fill="#ffd84d"/><rect x="57" y="92" width="6" height="20" rx="3" fill="#3b2414"/></g></svg>
+    <div>
+      <h2>ハムガチャ</h2>
+      <p>きせかえや、ガチャでしか出ないアイテムが出るよ。</p>
+      <div class="gbtns"><button data-act="gacha" data-n="1" id="g1">1回<small>50pt</small></button><button data-act="gacha" data-n="10" id="g10">10回<small>450pt・R以上1つ確定</small></button></div>
+    </div>
+    <details><summary>でるもの・確率</summary><ul>
+      <li><b>SR 5%</b>：おうかん、天使のわっか、ハンモック、星空の壁紙、にじの壁紙、ハムスターのお城</li>
+      <li><b>R 25%</b>：リボン、むぎわら帽子、まるメガネ、マフラー、はちまき、サングラス、ちょうネクタイ、ベレー帽、花かんむり、砂浴び場、ガーランド、ふうせん</li>
+      <li><b>N 70%</b>：ごはん・かじり木（もちものに入るよ）</li>
+      <li>もう持っているR・SRが出たら、ポイントにもどるよ（R 20pt、SR 60pt）</li>
+    </ul></details>
+  </div>
+    <h2>ごはん</h2>
+    <p class="small" style="margin-top:0">買うと「もちもの」に入るよ。あげるときは「もちもの」から選んでね。</p>
+    <div class="shop" id="shopFood"></div>
+    <h2 style="margin-top:18px">おへやのアイテム</h2>
+    <p class="small" style="margin-top:0">一度買えばずっと使えるよ。「もちもの」からおへやに置いたり、しまったりできるよ。</p>
+    <div class="shop" id="shopFur"></div>
+  </div>
+
+<style>
+.badge{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;line-height:20px;vertical-align:1px}
+.badge:empty{display:none}
+.inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.slot{position:relative;background:var(--soft);border:3px solid transparent;border-radius:18px;padding:8px 4px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;font-weight:700;line-height:1.25;height:auto}
+.slot svg{width:52px;height:52px}
+.slot .n{position:absolute;top:6px;right:8px;background:var(--acc2);color:var(--bg);border-radius:99px;padding:0 7px;font-size:12px}
+.slot .on{color:var(--acc);font-size:12px}
+.slot[aria-pressed=true]{border-color:var(--acc);background:var(--card);box-shadow:0 3px 0 var(--acc)}
+.use{position:sticky;bottom:12px;margin-top:14px;background:var(--card);border:3px solid var(--acc);border-radius:20px;padding:12px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 0 var(--line)}
+.use svg{width:48px;height:48px;flex:none}
+.use .tt{font-size:15px}
+.use .tt span{display:block;font-size:13px;font-weight:500;color:var(--sub)}
+.use button{flex:none;background:var(--acc);color:#fff;font-weight:800;padding:0 16px}
+.use button.off{background:var(--soft);color:var(--ink)}
+</style>
+  <div id="paneI" class="hide">
+    <h2>ごはん</h2>
+    <div class="inv" id="invFood"></div>
+    <h2 style="margin-top:18px">おへやのアイテム</h2>
+    <div class="inv" id="invFur"></div>
+    <h2 style="margin-top:18px">きせかえ</h2>
+    <div class="inv" id="invAcc"></div>
+    <div class="use hide" id="useBar"></div>
+  </div>
+
+<style>
+.mycard{display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;align-items:center;background:var(--acc2);color:var(--bg);border-radius:22px;padding:12px 14px}
+.mycard svg{width:88px;height:76px}
+.mycard h2{margin:0;font-size:20px}
+.mycard p{margin:2px 0 8px;font-size:13px;opacity:.85}
+.lineBtn{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;background:#06c755;color:#fff;font-weight:800;text-decoration:none;font-size:16px}
+.lineBtn[aria-disabled=true]{opacity:.5;pointer-events:none}
+.mycard .mini{width:100%;margin-top:6px;background:#ffffff26;color:var(--bg)}
+.fr{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;padding:12px 0;border-top:2px dashed var(--line)}
+.fr svg{width:84px;height:72px}
+.fr b{font-size:18px}
+.fr .x{float:right;margin:-6px -6px 0 0}
+.fstat{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin-top:6px}
+.fstat i{display:block;height:6px;background:var(--soft);border-radius:99px;overflow:hidden}
+.fstat u{display:block;height:100%}
+.fstat span{font-size:11px;color:var(--sub);font-weight:700}
+</style>
+  <div id="paneF" class="hide">
+    <div class="mycard">
+      <svg viewBox="-75 -90 150 145" id="myCardHam"></svg>
+      <div>
+        <h2>ともだちカード</h2>
+        <p>いまの<span id="myCardName"></span>のようすを送れるよ</p>
+        <a class="lineBtn" id="lineBtn" href="#" target="_blank" rel="noopener" aria-disabled="true">LINEでカードを送る</a>
+        <button class="mini" data-act="copyCard">リンクをコピー</button>
+      </div>
+    </div>
+    <h2 style="margin-top:18px">ともだち <span class="cnt" id="fCnt"></span></h2>
+    <div id="fList"></div>
+    <p class="hint">ともだちから届いたリンクをタップすると、ここに増えるよ。同じ子のカードがまた届いたら、新しいようすに入れかわるよ。カードは送ったときのようすなので、最新を見たいときはまた送ってもらってね。</p>
+  </div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:var(--bg);overflow-y:auto;z-index:20;padding:20px 16px 40px}
+.ov .in{max-width:720px;margin:0 auto}
+.ov h1{font-size:44px;font-weight:800;line-height:1.05;margin:10px 0 6px}
+.sps{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:16px 0}
+.sp{background:var(--card);border:3px solid transparent;border-radius:20px;padding:10px;text-align:center;display:block;height:auto}
+.sp svg{width:96px;height:84px}
+.sp b{display:block;font-size:16px}
+.sp span{display:block;font-size:12px;color:var(--sub);line-height:1.4}
+.sp[aria-pressed=true]{border-color:var(--acc);box-shadow:0 3px 0 var(--acc)}
+.ov label{font-weight:800;display:block;margin-bottom:6px}
+.ov input{width:100%;font-size:18px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.go{width:100%;margin-top:16px;background:var(--acc);color:#fff;font-weight:800;font-size:20px;min-height:56px}
+.go:disabled{opacity:.45;cursor:default}
+.modal{position:fixed;inset:0;background:#0006;display:grid;place-items:center;z-index:30;padding:16px}
+.modal .box{width:min(440px,100%)}
+.row{display:flex;gap:8px;margin:8px 0 16px}
+.row input{flex:1;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg)}
+#setM .box{max-height:92vh;overflow-y:auto}
+.imp textarea{width:100%;font:13px/1.4 ui-monospace,monospace;padding:8px 10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);word-break:break-all;resize:vertical;margin-top:6px}
+.imp summary{cursor:pointer;font-weight:700;color:var(--sub);font-size:14px}
+.danger{margin-top:12px;background:transparent;border:2px solid var(--acc);color:var(--acc);font-weight:800;width:100%}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--acc2);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:800;z-index:40;transition:transform .3s;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+#toast.on{transform:translate(-50%,0)}
+#tbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(520px,calc(100% - 32px));background:var(--card);border:3px solid var(--acc);border-radius:20px;padding:10px 14px;display:flex;align-items:center;gap:10px;z-index:25;box-shadow:0 6px 0 #0002}
+#tbar b{font-size:28px;font-variant-numeric:tabular-nums}
+#tbar .tt{font-size:14px}
+</style>
+
+<div class="ov hide" id="onb"><div class="in">
+  <p class="small" style="margin:0">ようこそ</p>
+  <h1>いっしょに暮らす<br>ハムスターをえらんでね</h1>
+  <p class="bubble hide" id="pendNote"></p>
+  <p>タスクをこなすとポイントがもらえて、ごはんやおうちと交換できるよ。ハムスターは元気なまま待っててくれるから、できない日があっても大丈夫。</p>
+  <div class="sps" id="spSel"></div>
+  <label for="nameIn">おなまえ</label>
+  <input id="nameIn" maxlength="12" placeholder="例：もちこ" autocomplete="off">
+  <button class="go" id="goBtn" data-act="start" disabled>おむかえする</button>
+  <details class="imp" style="margin-top:18px"><summary>前の記録がある人（引き継ぎコードで続きから）</summary>
+    <textarea id="impOnb" rows="3" placeholder="引き継ぎコードを貼りつけてね"></textarea>
+    <button class="mini" style="width:100%;margin-top:6px" data-act="impOnb">読み込む</button>
+  </details>
+</div></div>
+
+<div class="modal hide" id="setM"><div class="box">
+  <h2>せってい</h2>
+  <label class="small" for="renIn">ハムスターのおなまえ</label>
+  <div class="row"><input id="renIn" maxlength="12"><button class="mini" data-act="rename">かえる</button></div>
+  <label class="small" for="dailyIn">毎日のリマインド（その日まだ0こなら声をかけるよ）</label>
+  <div class="row"><input type="time" id="dailyIn"><button class="mini" data-act="setDaily">きめる</button><button class="mini" data-act="clrDaily">なし</button></div>
+  <p class="small">リマインドは、このアプリを開いているあいだ（別のタブにしていてもOK）に届きます。</p>
+  <p class="small" id="syncTxt"></p>
+  <div class="imp">
+    <label class="small" for="expOut" style="font-weight:800;color:var(--ink)">引き継ぎコード</label>
+    <textarea id="expOut" rows="3" readonly></textarea>
+    <button class="mini" style="width:100%;margin-top:6px" data-act="expCopy" id="expBtn">コードをコピー</button>
+    <p class="small" style="margin:6px 0">LINEのKeepメモなどに貼って控えておくと、記録が消えても続きから遊べるよ。</p>
+    <details><summary class="small" style="cursor:pointer;font-weight:700">コードから読み込む</summary>
+      <textarea id="impIn" rows="3" placeholder="引き継ぎコードを貼りつけてね"></textarea>
+      <button class="mini" style="width:100%;margin-top:6px" data-act="imp" id="impBtn">読み込む（いまの記録は上書き）</button>
+    </details>
+  </div>
+  <button class="danger" data-act="reset" id="resetBtn">はじめからやりなおす</button>
+  <button class="mini" style="width:100%;margin-top:10px;min-height:44px" data-act="close">とじる</button>
+</div></div>
+
+<style>
+.pop{text-align:center}
+.pop svg.h{width:120px;height:100px;display:block;margin:0 auto}
+.pop h2{font-size:24px;margin:6px 0}
+.pop p{margin:6px 0 14px;font-weight:700}
+.stamps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:12px 0}
+.stamps div{background:var(--soft);border-radius:12px;padding:6px 0;font-size:12px;color:var(--sub);line-height:1.3}
+.stamps b{display:block;font-size:14px;color:var(--ink)}
+.stamps .got{background:var(--acc2);color:var(--bg)}.stamps .got b{color:var(--bg)}
+.stamps .now{background:var(--acc);color:#fff;transform:scale(1.08)}.stamps .now b{color:#fff}
+.btns{display:grid;gap:8px}
+</style>
+<div class="modal hide" id="lbM"><div class="box pop">
+  <svg class="h" viewBox="-75 -60 150 115" id="lbHam"></svg>
+  <h2 id="lbTitle">ログインボーナス</h2>
+  <div class="stamps" id="lbStamps"></div>
+  <p id="lbMsg"></p>
+  <button class="go" style="margin-top:0" data-act="claimLogin">うけとる</button>
+</div></div>
+<div class="modal hide" id="remM"><div class="box pop">
+  <svg class="h" viewBox="-75 -60 150 115" id="remHam"></svg>
+  <h2 id="remTitle"></h2>
+  <p id="remMsg"></p>
+  <div class="btns" id="remBtns"></div>
+</div></div>
+
+
+
+<style>
+.work{position:fixed;inset:0;z-index:35;background:#2a1d14;color:#fbefdc;overflow-y:auto;padding:20px 16px 32px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.work .in{width:min(520px,100%);margin:auto 0;display:grid;gap:12px}
+.work svg{width:100%;max-width:380px;margin:0 auto;display:block}
+.work h2{font-size:28px;margin:0;line-height:1.15}
+.work .big{font-size:72px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.work select{width:100%;font-size:16px;padding:12px;border-radius:14px;background:#3a2a1e;color:#fbefdc;border:2px solid #57412f;min-height:48px}
+.durs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.durs button{background:#3a2a1e;color:#fbefdc;font-weight:800;line-height:1.2;padding:8px}
+.durs button small{display:block;font-weight:500;color:#ffd84d}
+.durs button[aria-pressed=true]{background:#ffd84d;color:#2a1d14}.durs button[aria-pressed=true] small{color:#2a1d14}
+.work .mini{background:#3a2a1e;color:#fbefdc;min-height:48px;font-size:15px}
+.work .lbl{color:#c9ae8f;font-size:14px}
+.wtask{font-weight:800;font-size:18px}
+@keyframes write{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+#wBob{animation:bob 2.4s ease-in-out infinite}
+#wPen{transform-box:fill-box;transform-origin:50% 100%;animation:write .5s ease-in-out infinite}
+.paused #wPen,.paused #wBob{animation-play-state:paused}
+@keyframes glow{50%{opacity:.75}}
+#wGlow{animation:glow 4s ease-in-out infinite}
+</style>
+<div class="work hide" id="workOv"><div class="in">
+  <svg viewBox="0 -30 300 240" id="wScene"></svg>
+  <div id="wSetup">
+    <h2>いっしょに作業しよ！</h2>
+    <p class="lbl">なにをやる？（えらばなくてもOK）</p>
+    <select id="wSel"></select>
+    <p class="lbl">どれくらい？</p>
+    <div class="durs" id="wDurs"></div>
+    <div class="btns" style="margin-top:14px"><button class="go" style="margin:0" data-act="wStart">はじめる</button><button class="mini" data-act="wClose">やめる</button></div>
+  </div>
+  <div id="wRun" class="hide">
+    <p class="wtask" id="wTask"></p>
+    <div class="big" id="wLeft">25:00</div>
+    <div class="addRow"><button class="mini" data-act="wPause" id="wPauseBtn">ちょっと休憩</button><button class="mini" data-act="wStop">ここでおわる</button></div>
+  </div>
+  <div id="wEnd" class="hide">
+    <h2 id="wEndTitle"></h2>
+    <p id="wEndMsg"></p>
+    <div class="btns" id="wEndBtns"></div>
+  </div>
+</div></div>
+
+<style>
+.sanpo{position:fixed;inset:0;z-index:36;background:var(--bg);overflow-y:auto;padding:14px 16px 28px}
+.sanpo .in{max-width:760px;margin:0 auto;display:grid;gap:10px}
+.sphead{display:flex;align-items:center;gap:10px}
+.sphead h2{flex:1;margin:0;font-size:26px;line-height:1.1}
+.sphead b{font-size:22px;font-variant-numeric:tabular-nums;background:var(--acc2);color:var(--bg);border-radius:99px;padding:4px 14px}
+#spScene{width:100%;display:block;border-radius:20px;background:#f4ead8;cursor:pointer;touch-action:manipulation}
+.spbars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;background:var(--card);border-radius:18px;padding:10px 12px}
+.spbars .sb em{font-style:normal;color:var(--acc);font-size:12px;margin-left:4px}
+#spBob{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.4s ease-in-out infinite}
+#spBob.walk{animation:waddle .32s ease-in-out infinite}
+#spBob.hop{animation:hop .9s ease-out}
+.spEnd{background:var(--card);border-radius:20px;padding:16px;text-align:center}
+.spEnd h3{font-size:24px;margin:0 0 6px}
+</style>
+<div class="sanpo hide" id="spOv"><div class="in">
+  <div class="sphead"><h2>へやんぽ中</h2><b id="spLeft">3:00</b></div>
+  <svg id="spScene" viewBox="0 0 400 300" role="img" aria-label="飼い主の部屋をおさんぽするハムスター"></svg>
+  <p class="small" style="margin:0">ハムスターは自由に歩き回るよ。床をタップすると、そこへ行ってみるよ。</p>
+  <div class="spbars" id="spBars"></div>
+  <div id="spRun"><button class="go" style="margin:0" data-act="spEnd">ケージにもどす</button></div>
+  <div id="spDone" class="spEnd hide"><h3 id="spDoneT"></h3><p id="spDoneM" style="margin:0 0 12px;font-weight:700"></p><button class="go" style="margin:0" data-act="spClose">とじる</button></div>
+</div></div>
+
+<div class="modal hide" id="gaM"><div class="box pop" style="max-height:92vh;overflow-y:auto">
+  <h2 id="gaT">ハムガチャ</h2>
+  <svg id="gCap" viewBox="0 0 110 110"></svg>
+  <div class="gres" id="gaRes"></div>
+  <p id="gaSum" style="margin:0 0 12px"></p>
+  <div class="btns"><button class="go" style="margin:0" data-act="gacha" data-n="1" id="gaAgain">もう1回</button><button class="mini" style="min-height:44px" data-act="gaClose">とじる</button></div>
+</div></div>
+
+<div id="tbar" class="hide"><b id="tLeft">5:00</b><span class="tt" id="tName"></span><button class="mini" data-act="tstop">やめる</button></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+const STATS=[{k:'food',n:'おなか',c:'#ff9f43'},{k:'health',n:'けんこう',c:'#3fae6a'},{k:'exercise',n:'うんどう',c:'#4aa3df'},{k:'happy',n:'ごきげん',c:'#ff6b9a'}];
+const fxText=fx=>Object.entries(fx||{}).map(([k,v])=>`${STATS.find(x=>x.k===k).n}+${v}`).join(' ');
+const LOGIN=[10,15,20,25,30,40,70];
+const MILE={3:30,7:100,14:200,30:500,50:800,100:1500};
+const dayNum=s=>{const [y,m,d]=s.split('-').map(Number);return Math.round(new Date(y,m-1,d).getTime()/864e5)};
+const dayDiff=(a,b)=>dayNum(b)-dayNum(a);
+const hm=ms=>{const d=new Date(ms);return d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+const DIFF=[{n:'かんたん',p:10,s:'★'},{n:'ふつう',p:30,s:'★★'},{n:'むずかしい',p:60,s:'★★★'}];
+const SPECIES={
+  golden:{n:'ゴールデン',d:'大きめで人なつっこい',body:'#e8a04e',belly:'#fff4e2'},
+  djungarian:{n:'ジャンガリアン',d:'背中のしまがチャームポイント',body:'#8e8f99',belly:'#fbfbfb',stripe:'#4b4c55'},
+  pearl:{n:'パールホワイト',d:'まっしろでふわふわ',body:'#f6f3ec',belly:'#ffffff',stripe:'#cfcac0'},
+  kinkuma:{n:'キンクマ',d:'クリーム色のおっとりさん',body:'#f2c482',belly:'#fbe7c6'},
+  robo:{n:'ロボロフスキー',d:'小さくてすばしっこい',body:'#d8ad73',belly:'#ffffff',brow:1}
+};
+const POOL=[
+  [0,'水を1杯のむ'],[0,'窓をあけて深呼吸する'],[0,'机の上のものを1つ片付ける'],[0,'ゴミを1つ捨てる'],[0,'明日の服を決める'],[0,'スマホの通知を1つ消す'],[0,'洗濯物を1枚たたむ'],[0,'カレンダーを見る'],
+  [1,'メールを1通返す'],[1,'5分だけ部屋を片付ける'],[1,'食器を洗う'],[1,'10分さんぽする'],[1,'明日やることを3つ書く'],[1,'書類を1つ読む'],[1,'洗濯機をまわす'],[1,'シャワーを浴びる'],
+  [2,'後回しにしてた連絡を1つする'],[2,'25分集中して作業する'],[2,'引き出しを1つ整理する'],[2,'支払いを1つ済ませる'],[2,'床に掃除機をかける'],[2,'冷蔵庫の中を片付ける']
+];
+const FOOD=[
+  {id:'seed',n:'ひまわりの種',p:20,e:8,d:'ハムスターの大好物',fx:{food:15,happy:5}},
+  {id:'pellet',n:'ペレット',p:30,e:12,d:'栄養たっぷりの主食',fx:{food:35,health:5}},
+  {id:'broc',n:'ブロッコリー',p:45,e:18,d:'シャキシャキやさい',fx:{food:20,health:20}},
+  {id:'apple',n:'りんご',p:60,e:25,d:'ちょっとぜいたく',fx:{food:20,happy:20}},
+  {id:'pumpkin',n:'かぼちゃの種',p:25,e:9,d:'カリカリたのしい',fx:{food:18,happy:6}},
+  {id:'carrot',n:'にんじん',p:35,e:13,d:'あまくてシャキッ',fx:{food:18,health:12}},
+  {id:'komatsuna',n:'小松菜',p:40,e:15,d:'からだにやさしい葉っぱ',fx:{food:15,health:18}},
+  {id:'corn',n:'とうもろこし',p:40,e:16,d:'つぶつぶごちそう',fx:{food:25,happy:8}},
+  {id:'banana',n:'バナナ',p:50,e:20,d:'たまのおやつに',fx:{food:15,happy:18}},
+  {id:'stick',n:'かじり木',p:40,e:5,d:'歯のおていれ。ごはんじゃないよ',fx:{happy:20,health:10}}
+];
+const FUR=[
+  {id:'bottle',n:'給水ボトル',p:80,d:'いつでもお水'},
+  {id:'tunnel',n:'トンネル',p:120,d:'もぐるのが楽しい'},
+  {id:'wheel',n:'回し車',p:150,d:'夜はずっと走ってる'},
+  {id:'cushion',n:'ひまわりクッション',p:180,d:'ふかふかのお昼寝場所'},
+  {id:'pot',n:'ひまわりの鉢',p:110,d:'おへやに小さな花'},
+  {id:'lamp',n:'ランプ',p:130,d:'ぽっとあたたかい光'},
+  {id:'ladder',n:'木のはしご',p:140,d:'のぼっていい運動に'},
+  {id:'floor',n:'ふわふわ床材',p:160,d:'ピンクのやわらか床',grp:'floor'},
+  {id:'house',n:'木のおうち',p:220,d:'安心してねむれる',grp:'home'},
+  {id:'wall',n:'ひまわり畑の壁紙',p:300,d:'おへやが明るくなる',grp:'wall'},
+  {id:'sand',n:'砂浴び場',g:'R',d:'すなあびで毛並みすっきり'},
+  {id:'garland',n:'ガーランド',g:'R',d:'パーティー気分'},
+  {id:'balloon',n:'ふうせん',g:'R',d:'ふわふわ3つ'},
+  {id:'hammock',n:'ハンモック',g:'SR',d:'ゆらゆらお昼寝'},
+  {id:'wall2',n:'星空の壁紙',g:'SR',d:'夜空の下でねむれる',grp:'wall'},
+  {id:'wall3',n:'にじの壁紙',g:'SR',d:'雨上がりの空',grp:'wall'},
+  {id:'castle',n:'ハムスターのお城',g:'SR',d:'木のおうちと入れかえて置けるよ',grp:'home'}
+];
+
+// ---------- hamster drawing ----------
+const ACC=[
+  {id:'ribbon',n:'リボン',r:'R',d:'耳にちょこんと',svg:`<g transform="translate(34 -50) rotate(15)"><path d="M0 0L-16-10V10Z" fill="#ff6b9a"/><path d="M0 0L16-10V10Z" fill="#ff6b9a"/><circle r="5" fill="#e0457a"/></g>`,ic:'translate(-14 95) scale(1.3)'},
+  {id:'hat',n:'むぎわら帽子',r:'R',d:'夏気分',svg:`<ellipse cx="0" cy="-40" rx="50" ry="11" fill="#f2cf74"/><path d="M-26 -42C-26 -80 26 -80 26 -42Z" fill="#f2cf74"/><path d="M-25 -50h50v6h-50Z" fill="#e5483d"/>`,ic:'translate(30 78) scale(.9)'},
+  {id:'glasses',n:'まるメガネ',r:'R',d:'かしこそう',svg:`<g fill="none" stroke="#3b2414" stroke-width="3"><circle cx="-21" cy="-9" r="11"/><circle cx="21" cy="-9" r="11"/><path d="M-10 -11q10-6 20 0"/></g>`,ic:'translate(30 37) scale(.9)'},
+  {id:'scarf',n:'マフラー',r:'R',d:'ぬくぬく',svg:`<path d="M-48 12q48 22 96 0v11q-48 22-96 0Z" fill="#e5483d"/><path d="M22 28l5 24h12l-5-26Z" fill="#c73a30"/>`,ic:'translate(30 12) scale(.5)'},
+  {id:'hachi',n:'はちまき',r:'R',d:'やる気まんまん',svg:`<path d="M-57 -26q57-16 114 0v9q-57-16-114 0Z" fill="#fff" stroke="#b9ab98" stroke-width="2"/><path d="M55 -24l16-9 3 12ZM55 -19l13 11-5 5Z" fill="#fff" stroke="#b9ab98" stroke-width="2"/>`,ic:'translate(28 40) scale(.42)'},
+  {id:'sung',n:'サングラス',r:'R',d:'ちょっとワル',svg:`<path d="M-34 -16h26q1 14-12 16q-13-1-14-16ZM8 -16h26q-1 15-14 16q-13-2-12-16Z" fill="#2b2b33"/><path d="M-8 -14q8-4 16 0" stroke="#2b2b33" stroke-width="3" fill="none"/>`,ic:'translate(30 37) scale(.85)'},
+  {id:'bowtie',n:'ちょうネクタイ',r:'R',d:'おめかし',svg:`<g transform="translate(0 18)"><path d="M0 0L-15-8V8ZM0 0L15-8V8Z" fill="#4aa3df"/><circle r="4" fill="#2f7fb8"/></g>`,ic:'translate(30 -2) scale(1.8)'},
+  {id:'beret',n:'ベレー帽',r:'R',d:'げいじゅつ家',svg:`<g transform="rotate(-12)"><ellipse cx="4" cy="-46" rx="36" ry="13" fill="#e5483d"/><circle cx="6" cy="-59" r="4" fill="#c73a30"/></g>`,ic:'translate(28 76) scale(.9)'},
+  {id:'flower',n:'花かんむり',r:'R',d:'春のおでかけ',svg:`${[[-36,-40,'#ff9e9e'],[-19,-48,'#ffd84d'],[0,-51,'#fff'],[19,-48,'#ff9e9e'],[36,-40,'#ffd84d']].map(([x,y,c])=>`<ellipse cx="${x-7}" cy="${y+4}" rx="5" ry="3" fill="#5aa648"/><circle cx="${x}" cy="${y}" r="7" fill="${c}" stroke="#e9a0a0"/><circle cx="${x}" cy="${y}" r="2.5" fill="#f0a020"/>`).join('')}`,ic:'translate(30 58) scale(.6)'},
+  {id:'halo',n:'天使のわっか',r:'SR',d:'いい子のしるし',svg:`<ellipse cx="0" cy="-68" rx="27" ry="7" fill="none" stroke="#fff3a0" stroke-width="9" opacity=".6"/><ellipse cx="0" cy="-68" rx="27" ry="7" fill="none" stroke="#ffc93c" stroke-width="4"/>`,ic:'translate(30 98) scale(1)'},
+  {id:'crown',n:'おうかん',r:'SR',d:'えらばれしハム',svg:`<path d="M-24 -44l-6 -26 14 14 16 -22 16 22 14 -14 -6 26Z" fill="#ffc93c" stroke="#d99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-54" r="4" fill="#e5483d"/>`,ic:'translate(30 88) scale(1)'}
+];
+function hamG(sp,wear){
+  const ac=wear&&ACC.find(a=>a.id===wear);
+  const c=SPECIES[sp]||SPECIES.golden;
+  return `<circle cx="-32" cy="-38" r="14" fill="${c.body}"/><circle cx="32" cy="-38" r="14" fill="${c.body}"/>
+  <circle cx="-32" cy="-38" r="8" fill="#f4a7a7"/><circle cx="32" cy="-38" r="8" fill="#f4a7a7"/>
+  <ellipse cx="0" cy="0" rx="62" ry="50" fill="${c.body}"/>
+  ${c.stripe?`<ellipse cx="0" cy="-34" rx="5" ry="16" fill="${c.stripe}"/>`:''}
+  <ellipse cx="0" cy="20" rx="42" ry="29" fill="${c.belly}"/>
+  ${c.brow?`<ellipse cx="-21" cy="-22" rx="7" ry="3" fill="#fff"/><ellipse cx="21" cy="-22" rx="7" ry="3" fill="#fff"/>`:''}
+  <g class="eo"><circle cx="-21" cy="-9" r="6.5" fill="#2b1a12"/><circle cx="21" cy="-9" r="6.5" fill="#2b1a12"/>
+  <circle cx="-19" cy="-11" r="2.2" fill="#fff"/><circle cx="23" cy="-11" r="2.2" fill="#fff"/></g>
+  <path class="ec" d="M-28-9q7 6 14 0M14-9q7 6 14 0" stroke="#2b1a12" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse class="ck" cx="-38" cy="8" rx="10" ry="6.5" fill="#ff9e9e" opacity=".6"/><ellipse class="ck" cx="38" cy="8" rx="10" ry="6.5" fill="#ff9e9e" opacity=".6"/>
+  <ellipse cx="0" cy="2" rx="4.5" ry="3.2" fill="#e57f7f"/>
+  <path d="M0 5v4M0 9q-5 5-9 0M0 9q5 5 9 0" stroke="#7a4a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+  ${ac?ac.svg:''}
+  <ellipse cx="-14" cy="44" rx="9" ry="6" fill="#f7c4c4"/><ellipse cx="14" cy="44" rx="9" ry="6" fill="#f7c4c4"/>
+  <ellipse cx="-12" cy="28" rx="7" ry="5" fill="#f7c4c4"/><ellipse cx="12" cy="28" rx="7" ry="5" fill="#f7c4c4"/>`;
+}
+
+const ICON={
+  seed:`<g transform="rotate(-25 30 30)"><path d="M30 8C42 20 42 40 30 52C18 40 18 20 30 8Z" fill="#2f2a26"/><path d="M30 12v36M25 18q-2 12 0 26M35 18q2 12 0 26" stroke="#e8e2d6" stroke-width="2" fill="none"/></g>`,
+  pellet:`<rect x="12" y="18" width="16" height="12" rx="5" fill="#b57b45"/><rect x="30" y="26" width="18" height="12" rx="5" fill="#c98d55"/><rect x="18" y="36" width="16" height="12" rx="5" fill="#a36a38"/>`,
+  broc:`<rect x="26" y="34" width="8" height="20" rx="3" fill="#7fb24a"/><circle cx="22" cy="26" r="11" fill="#3f8f3a"/><circle cx="38" cy="26" r="11" fill="#3f8f3a"/><circle cx="30" cy="18" r="12" fill="#4fa346"/>`,
+  stick:`<g transform="rotate(-25 30 30)"><rect x="8" y="23" width="44" height="14" rx="7" fill="#c8945a"/><path d="M14 27h10M30 33h12M22 31h4" stroke="#9a6a3a" stroke-width="2" stroke-linecap="round"/><ellipse cx="52" cy="30" rx="3" ry="7" fill="#e8c49a"/></g>`,
+  apple:`<circle cx="30" cy="34" r="18" fill="#e5483d"/><rect x="29" y="10" width="3" height="10" fill="#6b4226"/><path d="M32 14q10-6 14 2q-10 4-14-2Z" fill="#5aa648"/>`,
+  bottle:`<rect x="22" y="6" width="16" height="36" rx="6" fill="#bfe6ff" stroke="#7ab6dd" stroke-width="2"/><rect x="24" y="22" width="12" height="18" rx="4" fill="#7fc8f5"/><rect x="28" y="42" width="4" height="12" fill="#999"/>`,
+  tunnel:`<path d="M6 48V36a24 18 0 0 1 48 0v12Z" fill="#7cc4a4"/><ellipse cx="14" cy="44" rx="7" ry="8" fill="#3f6f5a"/>`,
+  wheel:`<circle cx="30" cy="28" r="22" fill="none" stroke="#5aa0e0" stroke-width="5"/><path d="M30 6v44M8 28h44M14 12l32 32M46 12L14 44" stroke="#5aa0e0" stroke-width="2"/><path d="M30 28l-12 26h24Z" fill="#3b78b5"/>`,
+  cushion:`<g fill="#ffc93c">${[0,45,90,135,180,225,270,315].map(a=>`<ellipse cx="30" cy="14" rx="7" ry="11" transform="rotate(${a} 30 32)"/>`).join('')}</g><circle cx="30" cy="32" r="12" fill="#8a5a2b"/>`,
+  house:`<path d="M8 28L30 8L52 28Z" fill="#a0522d"/><rect x="12" y="26" width="36" height="26" fill="#d9a066"/><circle cx="30" cy="42" r="8" fill="#5b3a1e"/>`,
+  pumpkin:`<g transform="rotate(20 30 30)"><path d="M30 8C44 20 42 44 30 52C18 44 16 20 30 8Z" fill="#e9e1b8" stroke="#c9bf8a" stroke-width="2"/><path d="M30 14v32" stroke="#c9bf8a" stroke-width="1.5"/></g>`,
+  carrot:`<path d="M30 18l-6-12M30 18V5M30 18l7-11" stroke="#5aa648" stroke-width="4" stroke-linecap="round"/><path d="M20 20Q30 14 40 20L31 55Q29 56 28 54Z" fill="#ff8a3d"/><path d="M25 30h8M27 40h5" stroke="#e06a20" stroke-width="2" stroke-linecap="round"/>`,
+  komatsuna:`<path d="M30 56V30" stroke="#7fb24a" stroke-width="5" stroke-linecap="round"/><ellipse cx="21" cy="22" rx="10" ry="17" fill="#3f8f3a" transform="rotate(-22 21 22)"/><ellipse cx="39" cy="22" rx="10" ry="17" fill="#4fa346" transform="rotate(22 39 22)"/><path d="M21 12v18M39 12v18" stroke="#8cc45a" stroke-width="2"/>`,
+  corn:`<path d="M30 56Q14 44 18 22Q24 40 30 56ZM30 56Q46 44 42 22Q36 40 30 56Z" fill="#7fb24a"/><ellipse cx="30" cy="28" rx="10" ry="20" fill="#ffd84d"/><path d="M22 20h16M21 28h18M22 36h16M30 9v38" stroke="#f0b400" stroke-width="1.5"/>`,
+  banana:`<path d="M14 16q2 32 34 34q6 0 4-5q-26-3-31-29Z" fill="#ffe066" stroke="#d9b400" stroke-width="2"/><path d="M14 16l-2-7" stroke="#6b4226" stroke-width="3" stroke-linecap="round"/>`,
+  pot:`<path d="M30 32V14" stroke="#5b8f3a" stroke-width="3"/><g transform="translate(30 14)">${[0,45,90,135,180,225,270,315].map(a=>`<ellipse cy="-7" rx="3.5" ry="6" fill="#ffc93c" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#8a5a2b"/></g><path d="M18 32h24l-4 22H22Z" fill="#c96a3a"/><rect x="16" y="30" width="28" height="6" rx="2" fill="#b05a2e"/>`,
+  lamp:`<circle cx="30" cy="30" r="22" fill="#fff3a0" opacity=".5"/><path d="M30 2v14" stroke="#8a6a4a" stroke-width="2"/><path d="M18 16h24l-5 14H23Z" fill="#ffc93c"/><circle cx="30" cy="34" r="4" fill="#fff6c9"/>`,
+  ladder:`<path d="M20 6l-4 50M42 6l4 50" stroke="#b07a42" stroke-width="4" stroke-linecap="round"/><path d="M19 16h24M18 28h26M17 40h28M16 51h30" stroke="#c8945a" stroke-width="3"/>`,
+  floor:`<rect x="6" y="14" width="48" height="34" rx="8" fill="#f7d6e0"/><path d="M14 24h8M30 36h10M18 42h6M38 22h8" stroke="#eab8c8" stroke-width="3" stroke-linecap="round"/>`,
+  garland:`<path d="M4 14q26 16 52 0" stroke="#8a6a4a" fill="none" stroke-width="1.5"/>${[[10,'#ff6b57'],[20,'#ffd84d'],[30,'#4aa3df'],[40,'#3fae6a'],[50,'#ff9e9e']].map(([x,c],i)=>`<path d="M${x-5} ${16+(i===2?4:i%4?3:1)}h10l-5 12Z" fill="${c}"/>`).join('')}`,
+  balloon:`<path d="M20 30l10 26M30 26v30M40 30l-10 26" stroke="#8a6a4a" stroke-width="1"/><ellipse cx="18" cy="20" rx="9" ry="11" fill="#ff6b57"/><ellipse cx="42" cy="20" rx="9" ry="11" fill="#4aa3df"/><ellipse cx="30" cy="14" rx="9" ry="11" fill="#ffd84d"/>`,
+  wall3:`<rect x="6" y="6" width="48" height="48" rx="8" fill="#cfe8ff"/>${['#ff6b57','#ffc93c','#3fae6a','#4aa3df'].map((c,i)=>`<path d="M${12+i*4} 48a${18-i*4} ${18-i*4} 0 0 1 ${36-i*8} 0" fill="none" stroke="${c}" stroke-width="4"/>`).join('')}`,
+  castle:`<rect x="12" y="24" width="36" height="30" fill="#e8dcc8"/><path d="M12 24v-5h5v5h4v-5h5v5h4v-5h5v5h4v-5h5v5" fill="#e8dcc8"/><rect x="6" y="18" width="12" height="36" fill="#f3ead8" stroke="#d8ccb6"/><rect x="42" y="18" width="12" height="36" fill="#f3ead8" stroke="#d8ccb6"/><path d="M5 18l7-13 7 13ZM41 18l7-13 7 13Z" fill="#ff6b9a"/><path d="M12 5V0l6 2.5Z" fill="#ffd84d"/><circle cx="12" cy="30" r="2.5" fill="#4aa3df"/><circle cx="48" cy="30" r="2.5" fill="#4aa3df"/><path d="M25 54V44a5 5 0 0 1 10 0v10Z" fill="#a0683c"/>`,
+  sand:`<ellipse cx="30" cy="38" rx="26" ry="10" fill="#c9c3b8"/><ellipse cx="30" cy="35" rx="22" ry="7" fill="#f3e3b3"/>`,
+  hammock:`<path d="M8 6L16 34M52 6L44 34" stroke="#8a6a4a" stroke-width="2.5"/><path d="M14 32q16 20 32 0q-16 10-32 0Z" fill="#ff9e9e" stroke="#e57f7f"/>`,
+  wall2:`<rect x="6" y="6" width="48" height="48" rx="8" fill="#24305e"/><circle cx="40" cy="20" r="7" fill="#ffe28a"/><circle cx="46" cy="17" r="6" fill="#24305e"/>${[[16,16],[24,34],[42,42],[14,44],[30,22]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6" fill="#fff"/>`).join('')}`,
+  wall:`<rect x="6" y="6" width="48" height="48" rx="8" fill="#bfe3ff"/><circle cx="20" cy="22" r="7" fill="#ffc93c"/><circle cx="20" cy="22" r="3" fill="#8a5a2b"/><circle cx="40" cy="34" r="7" fill="#ffc93c"/><circle cx="40" cy="34" r="3" fill="#8a5a2b"/><rect x="6" y="44" width="48" height="10" fill="#7fb24a"/>`
+};
+
+ACC.forEach(a=>{ICON[a.id]=`<g transform="${a.ic}">${a.svg}</g>`});
+
+// ---------- state ----------
+const KEY='adehamu-v1';
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+let pickSp='golden',tab='t',timer=null,db=null,ref=null,saveT=null,resetArm=false;
+
+function fresh(sp,name){return{v:1,ham:{sp,name,exp:0,fedAt:0,born:Date.now()},pts:0,earned:0,doneAll:0,day:{date:today(),count:0},tasks:[],daily:null,owned:[],updatedAt:Date.now()}}
+
+function hash(s){let h=2166136261;for(const c of s)h=Math.imul(h^c.charCodeAt(0),16777619);return h>>>0}
+function pickDaily(diff,seed,avoid){
+  let ids=POOL.map((p,i)=>i).filter(i=>POOL[i][0]===diff&&!avoid.includes(i));
+  if(!ids.length)ids=POOL.map((p,i)=>i).filter(i=>!avoid.includes(i));
+  if(!ids.length)ids=POOL.map((p,i)=>i).filter(i=>POOL[i][0]===diff);
+  return ids[hash(seed)%ids.length];
+}
+const DSTEP=10,DBONUS=100;
+// avoid what is on screen now and the last few shown, so it stays fresh forever
+function dAvoid(){const D=S.daily,open=D.ids.filter((x,i)=>!D.done.includes(i));return open.concat(D.ids.slice(-8))}
+function addDaily(){
+  const D=S.daily,n=D.ids.length;
+  D.ids.push(pickDaily(n%3,D.date+'x'+n+Math.random(),dAvoid()));return true;
+}
+function topUp(){let k=0;while(S.daily.ids.length-S.daily.done.length<3&&addDaily())k++;return k}
+function ensureDay(){
+  const t=today();
+  if(!S.daily||S.daily.date!==t){S.daily={date:t,ids:[0,1,2].map(d=>pickDaily(d,t+d,[])),done:[],rr:0}}
+  topUp();
+  if(!S.day||S.day.date!==t)S.day={date:t,count:0};
+  if(!S.streak)S.streak={n:0,last:''};
+  if(!S.login)S.login={date:'',n:0};
+  if(!S.remind)S.remind={daily:'',last:''};
+  if(!S.inv)S.inv={};
+  if(!S.st)S.st={food:80,health:80,exercise:70,happy:80,t:Date.now()};
+  decay();
+  if(!S.placed)S.placed=S.owned.slice();
+  if(!S.acc)S.acc=[];
+}
+function clampSt(v){return Math.max(0,Math.min(100,v))}
+function decay(){
+  const now=Date.now(),h=(now-S.st.t)/36e5;if(h<.02)return;
+  const t=S.st;
+  t.food=clampSt(t.food-4*h);t.exercise=clampSt(t.exercise-3*h);t.happy=clampSt(t.happy-2.5*h);
+  t.health=clampSt(t.health+((t.food<25||t.exercise<25)?-1.5:1)*h);
+  t.t=now;
+}
+function bump(fx,quiet){for(const k in fx)S.st[k]=clampSt(S.st[k]+fx[k]);if(!quiet)save();renderStats()}
+const allGood=()=>STATS.every(x=>S.st[x.k]>=60);
+function renderStats(){
+  const el=$('stBars');if(!el||!S||!S.st)return;
+  el.innerHTML=STATS.map(x=>{const v=Math.round(S.st[x.k]);return `<div class="sb${v<30?' low':''}"><span>${x.n}</span><b>${v}</b><i><u style="width:${v}%;background:${x.c}"></u></i></div>`}).join('');
+  $('stGood').classList.toggle('hide',!allGood());
+  const w=S.walkAt?S.walkAt+SP_COOL-Date.now():0;
+  $('spBtn').textContent=w>0?`へやんぽ（おひるね中・あと${Math.ceil(w/6e4)}分）`:'へやんぽにいく';$('spBtn').classList.toggle('cool',w>0);
+}
+function curStreak(){return S.streak.last&&dayDiff(S.streak.last,today())<=2?S.streak.n:0}
+
+function save(){
+  S.updatedAt=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+  clearTimeout(saveT);saveT=setTimeout(push,700);
+  saveHash();
+}
+
+// ---------- save code (kept in the page address so iPhone Safari restores it) ----------
+const B32='0123456789abcdefghijklmnopqrstuv';
+function b32(by){let o='',bits=0,v=0;for(const b of by){v=(v<<8)|b;bits+=8;while(bits>=5){o+=B32[(v>>>(bits-5))&31];bits-=5}v&=(1<<bits)-1}if(bits)o+=B32[(v<<(5-bits))&31];return o}
+function unb32(s){const o=[];let bits=0,v=0;for(const ch of s){const x=B32.indexOf(ch);if(x<0)throw new Error('bad');v=(v<<5)|x;bits+=5;if(bits>=8){o.push((v>>>(bits-8))&255);bits-=8;v&=(1<<bits)-1}}return new Uint8Array(o)}
+function slim(st){const o=JSON.parse(JSON.stringify(st));const fin=o.tasks.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,20);o.tasks=o.tasks.filter(t=>!t.done).concat(fin);return o}
+async function pack(o,p='z'){
+  const tx=new TextEncoder().encode(JSON.stringify(o));
+  if(window.CompressionStream){try{const buf=await new Response(new Blob([tx]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();return p+'c'+b32(new Uint8Array(buf))}catch(e){}}
+  return p+'u'+b32(tx);
+}
+async function unraw(code,p){
+  code=String(code).replace(/[\s#]/g,'').toLowerCase();
+  if(code[0]!==p)throw new Error('bad');
+  const by=unb32(code.slice(2));let js;
+  if(code[1]==='c')js=new TextDecoder().decode(await new Response(new Blob([by]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  else if(code[1]==='u')js=new TextDecoder().decode(by);
+  else throw new Error('bad');
+  return JSON.parse(js);
+}
+async function unpack(code){
+  const o=await unraw(code,'z');if(!o||!o.ham||!o.ham.name||!Array.isArray(o.tasks))throw new Error('bad');
+  return o;
+}
+let hashT=0;
+function saveHash(){
+  clearTimeout(hashT);
+  hashT=setTimeout(()=>{
+    try{if(/^#[zf]/.test(location.hash)&&!(!S&&pendFriend))history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  },800);
+}
+async function bootHash(){
+  const h=location.hash.slice(1);
+  if(h.startsWith('f')){try{pendFriend=cleanCard(await unraw(h,'f'))}catch(e){toast('ともだちカードが読めなかったよ')}return}
+  if(!h.startsWith('z'))return;
+  try{const o=await unpack(h);if(!S||(o.updatedAt||0)>(S.updatedAt||0)){S=o;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}catch(e){}
+}
+async function importCode(code,where){
+  try{const o=await unpack(code);stopTimer();S=o;sel=null;roomKey='';save();render();$('setM').classList.add('hide');toast(`${S.ham.name}の記録を読み込んだよ`);applyPend()}
+  catch(e){toast('コードが読めなかったよ。全部コピーできてるか確かめてね')}
+}
+let writing=Promise.resolve(),synced=false;
+function push(){
+  if(!ref||!S)return;
+  const data=JSON.parse(JSON.stringify(S));
+  writing=writing.then(()=>ref.set(data)).then(()=>{if(!synced){synced=true;saveHash()}}).catch(()=>{});
+}
+
+// ---------- rendering ----------
+function level(){const e=S.ham.exp;return{lv:1+Math.floor(e/40),cur:e%40}}
+function stage(lv){return lv<3?['あかちゃん',.62]:lv<6?['こども',.78]:['おとな',.92]}
+
+let roomKey='';
+function drawRoom(){
+  const o=S.placed,has=id=>o.includes(id);
+  const {lv}=level(),[,sc]=stage(lv);
+  const key=S.ham.sp+sc+o.join()+(S.ham.wear||'')+JSON.stringify(S.pos||{})+editMode;if(key===roomKey&&$('hamPos'))return;roomKey=key;
+  const F=(id,m)=>{const d=off(id);return `<g class="furn" data-f="${id}" transform="translate(${d[0]} ${d[1]})">${m}</g>`};
+  let s=`<defs><pattern id="bed" width="18" height="12" patternUnits="userSpaceOnUse"><rect width="18" height="12" fill="${has('floor')?'#f7d6e0':'#f3d9a4'}"/><path d="M2 4h6M10 9h5" stroke="${has('floor')?'#eab8c8':'#e2c286'}" stroke-width="2" stroke-linecap="round"/></pattern></defs>`;
+  s+=has('wall3')?`<rect width="400" height="175" fill="#cfe8ff"/>${['#ff6b57','#ff9f43','#ffd84d','#3fae6a','#4aa3df','#8f7aa8'].map((c,i)=>`<path d="M${50+i*12} 175a${150-i*12} ${130-i*12} 0 0 1 ${300-i*24} 0" fill="none" stroke="${c}" stroke-width="12" opacity=".8"/>`).join('')}<g fill="#fff"><ellipse cx="60" cy="160" rx="40" ry="16"/><ellipse cx="340" cy="160" rx="44" ry="16"/><ellipse cx="300" cy="40" rx="28" ry="10"/></g>`
+    :has('wall2')?`<rect width="400" height="175" fill="#24305e"/><circle cx="330" cy="46" r="20" fill="#ffe28a"/><circle cx="342" cy="40" r="17" fill="#24305e"/>${[[40,30],[90,70],[140,24],[180,96],[240,40],[280,110],[60,120],[370,120],[200,60],[120,140]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i%3?1.6:2.6}" fill="#fff"/>`).join('')}`
+    :has('wall')?`<rect width="400" height="175" fill="#bfe3ff"/><rect y="130" width="400" height="45" fill="#8cc45a"/>${[30,90,150,250,310,370].map((x,i)=>`<g transform="translate(${x} ${108+(i%2)*14})"><rect x="-1.5" y="0" width="3" height="40" fill="#5b8f3a"/>${[0,60,120,180,240,300].map(a=>`<ellipse cx="0" cy="-9" rx="4" ry="7" fill="#ffc93c" transform="rotate(${a})"/>`).join('')}<circle r="5" fill="#8a5a2b"/></g>`).join('')}`
+    :`<rect width="400" height="175" fill="#fde9bd"/><path d="M0 40h400M0 90h400M0 140h400" stroke="#f5d699" stroke-width="2"/>`;
+  s+=`<rect y="170" width="400" height="90" fill="url(#bed)"/><rect y="168" width="400" height="5" fill="#e2c286"/>`;
+  if(has('bottle'))s+=F('bottle',`<g transform="translate(350 20)"><rect x="-12" y="0" width="24" height="70" rx="9" fill="#d8f0ff" stroke="#7ab6dd" stroke-width="3"/><rect x="-8" y="30" width="16" height="36" rx="5" fill="#7fc8f5"/><circle class="bub" cx="-2" cy="60" r="2.5" fill="#fff"/><circle class="bub b2" cx="3" cy="62" r="2" fill="#fff"/><rect x="-3" y="70" width="6" height="52" fill="#9a9a9a"/><circle cx="0" cy="122" r="3.5" fill="#7a7a7a"/><circle class="drop" cx="0" cy="128" r="2.5" fill="#7fc8f5"/></g>`);
+  if(has('garland'))s+=F('garland',`<path d="M0 8q100 30 200 0t200 0" fill="none" stroke="#8a6a4a" stroke-width="1.5"/>${[20,50,80,110,140,170,230,260,290,320,350,380].map((x,i)=>{const y=8+Math.sin(Math.PI*(x%200)/200)*15;return `<path d="M${x-8} ${y}h16l-8 16Z" fill="${['#ff6b57','#ffd84d','#4aa3df','#3fae6a','#ff9e9e'][i%5]}"/>`}).join('')}`);
+  if(has('lamp'))s+=F('lamp',`<g><circle cx="200" cy="40" r="40" fill="#fff3a0" opacity=".35"/><path d="M200 0v22" stroke="#8a6a4a" stroke-width="2"/><path d="M186 22h28l-7 18h-14Z" fill="#ffc93c"/><circle cx="200" cy="44" r="5" fill="#fff6c9"/></g>`);
+  if(has('pot'))s+=F('pot',`<g transform="translate(176 130)"><path d="M0 22V-6" stroke="#5b8f3a" stroke-width="3"/><path d="M0 12q-10-6-12 2q8 2 12-2" fill="#5aa648"/><g transform="translate(0 -10)">${[0,45,90,135,180,225,270,315].map(a=>`<ellipse cy="-9" rx="4" ry="8" fill="#ffc93c" transform="rotate(${a})"/>`).join('')}<circle r="7" fill="#8a5a2b"/></g><path d="M-14 22h28l-5 22h-18Z" fill="#c96a3a"/><rect x="-16" y="20" width="32" height="6" rx="2" fill="#b05a2e"/></g>`);
+  if(has('ladder'))s+=F('ladder',`<g><path d="M234 104l-4 68M256 104l4 68" stroke="#b07a42" stroke-width="4" stroke-linecap="round"/>${[116,130,144,158].map(y=>`<path d="M${233-(y-104)/17} ${y}h${24+(y-104)/8.5}" stroke="#c8945a" stroke-width="3"/>`).join('')}</g>`);
+  if(has('balloon'))s+=F('balloon',`<g><path d="M24 60l14 40M40 54v46M56 60l-18 40" stroke="#8a6a4a" stroke-width="1"/><ellipse cx="22" cy="46" rx="12" ry="15" fill="#ff6b57"/><ellipse cx="58" cy="46" rx="12" ry="15" fill="#4aa3df"/><ellipse cx="40" cy="38" rx="12" ry="15" fill="#ffd84d"/></g>`);
+  if(has('castle'))s+=F('castle',`<g transform="translate(70 135)"><rect x="-40" y="-20" width="80" height="84" fill="#e8dcc8"/><rect x="-56" y="-44" width="26" height="108" fill="#f3ead8"/><rect x="30" y="-44" width="26" height="108" fill="#f3ead8"/><path d="M-56 -44l13-26 13 26ZM30 -44l13-26 13 26Z" fill="#ff6b9a"/><path d="M-43 -70v-12l10 5-10 5" fill="#ffd84d" stroke="#8a6a4a"/>${[-36,-20,-4,12,28].map(x=>`<rect x="${x}" y="-28" width="9" height="9" fill="#e8dcc8"/>`).join('')}<path d="M-16 64V36a16 16 0 0 1 32 0v28Z" fill="#8a5a2b"/><circle cx="-43" cy="-14" r="5" fill="#bfe3ff"/><circle cx="43" cy="-14" r="5" fill="#bfe3ff"/></g>`);
+  if(has('house'))s+=F('house',`<g transform="translate(70 135)"><path d="M-55 0L0-45L55 0Z" fill="#a0522d"/><rect x="-46" y="-2" width="92" height="66" fill="#d9a066"/><path d="M-46 20h92M-46 42h92" stroke="#c48a50" stroke-width="2"/><path d="M-18 64v-26a18 18 0 0 1 36 0v26Z" fill="#5b3a1e"/></g>`);
+  if(has('wheel'))s+=F('wheel',`<g transform="translate(318 152)"><path d="M0 0L-30 66h60Z" fill="#3b78b5"/><g class="wspin"><circle r="52" fill="none" stroke="#5aa0e0" stroke-width="8"/><g stroke="#5aa0e0" stroke-width="3">${[0,30,60,90,120,150].map(a=>`<line x1="-50" x2="50" transform="rotate(${a})"/>`).join('')}</g><circle r="3" cx="0" cy="-48" fill="#ffd84d"/></g><circle r="6" fill="#3b78b5"/></g>`);
+  if(has('tunnel'))s+=F('tunnel',`<g transform="translate(120 228)"><path d="M-55 22V5a55 34 0 0 1 110 0v17Z" fill="#7cc4a4"/><path d="M-55 5a55 34 0 0 1 110 0" fill="none" stroke="#5fae8c" stroke-width="4"/><ellipse cx="-36" cy="12" rx="13" ry="14" fill="#3f6f5a"/></g>`);
+  if(has('hammock'))s+=F('hammock',`<g><path d="M150 0L170 92M260 0L240 92" stroke="#8a6a4a" stroke-width="2.5"/><path d="M164 88q41 44 82 0q-41 24-82 0Z" fill="#ff9e9e" stroke="#e57f7f" stroke-width="2"/></g>`);
+  if(has('sand'))s+=F('sand',`<g transform="translate(278 250)"><ellipse rx="44" ry="15" fill="#c9c3b8"/><ellipse cy="-3" rx="38" ry="10" fill="#f3e3b3"/><circle cx="-12" cy="-4" r="1.6" fill="#d8c48f"/><circle cx="8" cy="-2" r="1.6" fill="#d8c48f"/><circle cx="20" cy="-6" r="1.6" fill="#d8c48f"/></g>`);
+  if(has('cushion'))s+=F('cushion',`<g transform="translate(205 222)">${[0,40,80,120,160,200,240,280,320].map(a=>`<ellipse cx="0" cy="-30" rx="14" ry="22" transform="scale(1.5 .5) rotate(${a})" fill="#ffc93c"/>`).join('')}<ellipse rx="34" ry="12" fill="#8a5a2b"/></g>`);
+  s+=`<g id="hamPos" data-act="pet" style="transform:translate(${H.x}px,${H.y}px)"><ellipse rx="${58*sc}" ry="${9*sc}" fill="#00000022"/>
+   <g transform="translate(0 ${-50*sc}) scale(${sc})"><g id="hamHop"><g id="hamBob">${hamG(S.ham.sp,S.ham.wear)}<g id="hamFood"></g></g></g></g>
+   <text id="hamSay" text-anchor="middle" y="${-112*sc}" font-size="17" font-weight="800" fill="#3b2414" stroke="#fffdf6" stroke-width="5" paint-order="stroke" font-family="'M PLUS Rounded 1c',sans-serif"></text></g>`;
+  $('room').innerHTML=s;$('room').classList.remove('spin');
+  H.tok++;H.busy=false;hamSchedule();
+}
+
+// ---------- もようがえ ----------
+let editMode=false,drag=null;
+const off=id=>(S.pos&&S.pos[id])||[0,0];
+// hamster stands on the floor next to a (possibly moved) item
+function spot(id,x,y,air){const d=off(id);x+=d[0];y+=d[1];return air?[x,y]:[Math.max(30,Math.min(370,x)),Math.max(176,Math.min(252,y))]}
+function svgPt(e){const sv=$('room'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(sv.getScreenCTM().inverse())}
+function setEdit(on){
+  editMode=on;$('roomBox').classList.toggle('editing',on);$('editBar').classList.toggle('hide',!on);$('editBtn').classList.toggle('hide',on);
+  if(on){H.tok++;clearTimeout(H.tm);H.busy=true;hamMode('');hamSay('');$('room').classList.remove('spin','drinking')}
+  roomKey='';drawRoom();
+}
+$('room').addEventListener('pointerdown',e=>{
+  if(!editMode)return;const g=e.target.closest('.furn');if(!g)return;
+  e.preventDefault();const id=g.dataset.f,p=svgPt(e),d=off(id),bb=g.getBBox();
+  drag={id,g,sx:p.x,sy:p.y,dx:d[0],dy:d[1],bb,nx:d[0],ny:d[1]};g.classList.add('drag');
+  try{$('room').setPointerCapture(e.pointerId)}catch(_){}
+});
+$('room').addEventListener('pointermove',e=>{
+  if(!drag)return;e.preventDefault();const p=svgPt(e),b=drag.bb;
+  let nx=drag.dx+p.x-drag.sx,ny=drag.dy+p.y-drag.sy;
+  nx=Math.max(-b.x-b.width*.5,Math.min(400-b.x-b.width*.5,nx));ny=Math.max(-b.y-b.height*.5,Math.min(260-b.y-b.height*.5,ny));
+  drag.nx=nx;drag.ny=ny;drag.g.setAttribute('transform',`translate(${nx} ${ny})`);
+});
+function endDrag(){if(!drag)return;drag.g.classList.remove('drag');if(!S.pos)S.pos={};S.pos[drag.id]=[Math.round(drag.nx),Math.round(drag.ny)];drag=null;save()}
+$('room').addEventListener('pointerup',endDrag);$('room').addEventListener('pointercancel',endDrag);
+
+// ---------- hamster motions ----------
+const H={x:205,y:222,busy:false,tok:0,tm:0,nx:0,st:0};
+const PETLINE=['きゅ？','えへへ','なでなで〜','いっしょにがんばろ','ひまわりの種たべたいな'];
+function hamMode(m){const b=$('hamBob');if(!b)return;b.classList.remove('walk','run','sleep','eat','drink');if(m)b.classList.add(m)}
+function hamSay(t,ms){const e=$('hamSay');if(!e)return;e.textContent=t;clearTimeout(H.st);if(ms)H.st=setTimeout(()=>{e.textContent=''},ms)}
+function hamWait(ms){return new Promise(r=>{H.tm=setTimeout(r,ms)})}
+function walkTo(x,y){
+  const e=$('hamPos');if(!e)return Promise.resolve();
+  const dur=Math.max(.3,Math.hypot(x-H.x,y-H.y)/75);
+  hamMode('walk');e.style.transition=`transform ${dur}s linear`;e.style.transform=`translate(${x}px,${y}px)`;H.x=x;H.y=y;
+  return hamWait(dur*1000).then(()=>hamMode(''));
+}
+function hamSchedule(){clearTimeout(H.nx);H.nx=setTimeout(hamAct,3500+Math.random()*5000)}
+async function hamAct(){
+  if(!S||H.busy||editMode||document.hidden||!$('hamPos')){hamSchedule();return}
+  const tok=++H.tok,ok=()=>tok===H.tok,has=id=>S.placed.includes(id);H.busy=true;
+  const r=S.st.exercise<40&&has('wheel')?Math.random()*.4:Math.random(),night=new Date().getHours()<6||new Date().getHours()>=23;
+  if(has('wheel')&&r<.35){
+    await walkTo(...spot('wheel',318,200,true));if(!ok())return;
+    $('room').classList.add('spin');hamMode('run');hamSay('トコトコトコ…');
+    await hamWait(6000+Math.random()*5000);if(!ok())return;
+    $('room').classList.remove('spin');hamMode('');hamSay('ふぅ〜',1500);bump({exercise:18,happy:3});
+    await walkTo(...spot('wheel',250,224));if(!ok())return;
+  }else if(has('bottle')&&r>.72&&r<=.8){
+    const d=off('bottle'),sc=stage(level().lv)[1];
+    await walkTo(Math.max(30,Math.min(370,350+d[0])),Math.max(176,Math.min(252,140+d[1]+42*sc)));if(!ok())return;
+    hamMode('drink');$('room').classList.add('drinking');hamSay('ごくごく');
+    await hamWait(3200);if(!ok())return;
+    hamMode('');$('room').classList.remove('drinking');hamSay('ぷはー！',1500);bump({health:3,happy:1});
+  }else if(has('ladder')&&r>.8&&r<=.88){
+    await walkTo(...spot('ladder',245,174));if(!ok())return;
+    hamSay('はしごのぼり！');hop();await hamWait(1000);if(!ok())return;hop();
+    await hamWait(1000);if(!ok())return;hamSay('いい運動〜',1400);bump({exercise:8,happy:2});
+  }else if(has('sand')&&r>.88){
+    await walkTo(...spot('sand',278,250));if(!ok())return;
+    hamMode('walk');hamSay('すなあび〜');
+    await hamWait(4000);if(!ok())return;
+    hamMode('');hamSay('すっきり！',1500);bump({health:4,happy:3});
+  }else if((has('house')||has('castle')||has('cushion')||has('hammock'))&&(r<.5||night&&r<.8)){
+    const spots=[];if(has('house'))spots.push(spot('house',70,200));if(has('castle'))spots.push(spot('castle',70,200));if(has('cushion'))spots.push(spot('cushion',205,222));if(has('hammock'))spots.push(spot('hammock',205,110,true));
+    const [x,y]=spots[Math.floor(Math.random()*spots.length)];
+    await walkTo(x,y);if(!ok())return;
+    hamMode('sleep');hamSay('Zzz…');
+    await hamWait(7000+Math.random()*4000);if(!ok())return;
+    hamMode('');hamSay('');bump({health:3});
+  }else if(r<.88){
+    await walkTo(95+Math.random()*190,206+Math.random()*26);if(!ok())return;bump({exercise:1},true);
+  }else{hop();hamSay(PETLINE[Math.floor(Math.random()*PETLINE.length)],1600)}
+  H.busy=false;hamSchedule();
+}
+async function hamEat(fid){
+  if(!$('hamPos'))return;
+  const tok=++H.tok,ok=()=>tok===H.tok;H.busy=true;clearTimeout(H.tm);
+  $('room').classList.remove('spin');hamMode('');hamSay('ごはん！');
+  await walkTo(205,222);if(!ok())return;
+  $('hamFood').innerHTML=`<g transform="translate(-24 4) scale(.8)"><g class="bite">${ICON[fid]}</g></g>`;
+  hamMode('eat');hamSay(fid==='stick'?'カジカジ':'もぐもぐ');
+  await hamWait(2700);if(!ok())return;
+  $('hamFood').innerHTML='';hamMode('');hamSay('おいしい！',1800);hop();
+  H.busy=false;hamSchedule();
+}
+function hamPet(){
+  if(H.busy){if($('hamBob').classList.contains('sleep')){H.tok++;clearTimeout(H.tm);hamMode('');H.busy=false;hamSay('はっ…！',1400);hop();hamSchedule()}return}
+  hop();hamSay(PETLINE[Math.floor(Math.random()*PETLINE.length)],1600);
+  if(Date.now()-(H.pet||0)>20000){H.pet=Date.now();bump({happy:5})}
+}
+
+function mood(){
+  const c=S.day.count,n=S.ham.name,t=S.st,wheel=S.placed.includes('wheel');
+  if(t.food<30)return `${n}「おなかすいたな〜。もちものからごはんほしいな」`;
+  if(t.health<40)return `${n}「ちょっと元気ないかも…やさいが食べたいな」`;
+  if(t.exercise<30)return wheel?`${n}「からだ動かしたいな〜（回し車で走るよ）」`:`${n}「からだ動かしたいな〜。回し車があるといいな」`;
+  if(t.happy<30)return `${n}「かまってほしいな（タップしてね）」`;
+  if(c>=5)return `${n}「きょう ${c}こも！ すごすぎるよ〜」`;
+  if(c>=1)return `${n}「えらい！ ${c}こ できたね」`;
+  return `${n}「まずは ひとつだけ やってみよ？」`;
+}
+
+function renderTop(){
+  $('ptsN').textContent=S.pts;
+  const {lv,cur}=level();
+  $('hName').textContent=S.ham.name;
+  $('hSp').textContent=SPECIES[S.ham.sp].n;
+  $('hStage').textContent=`Lv.${lv} ${stage(lv)[0]}`;
+  $('expBar').style.width=(cur/40*100)+'%';
+  $('expTxt').textContent=`つぎのレベルまで なかよし度 あと${40-cur}`;
+  renderStats();
+  $('bubble').textContent=mood();
+  const st=curStreak();$('stStreak').textContent=st;$('stStreakBox').classList.toggle('fire',st>=3);
+  $('stToday').textContent=S.day.count;$('stAll').textContent=S.doneAll;$('stEarn').textContent=S.earned;
+}
+
+const dLabel=d=>`<span class="lv">${DIFF[d].n} <em>${DIFF[d].s} +${DIFF[d].p}pt</em></span>`;
+function taskRow(key,title,d,done,extra,remAt,par){
+  const tOn=timer&&timer.key===key;
+  const rl=remAt&&!done?`<span class="rem${remAt<=Date.now()?' due':''}">⏰ ${remAt>Date.now()&&new Date(remAt).toDateString()!==new Date().toDateString()?'あした ':''}${hm(remAt)}</span>`:'';
+  return `<div class="task${done?' done':''}"><button class="chk" data-act="${done?'undo':'done'}" data-k="${key}" aria-label="${done?'もどす':'できた'}">✓</button>
+  <div class="tt">${par?`<span class="par">「${esc(par)}」の手順</span>`:''}${esc(title)}${dLabel(d).replace('</span>',rl+'</span>')}</div>
+  ${done?'':`<button class="mini" data-act="timer" data-k="${key}">${tOn?'タイマー中':'5分だけ'}</button>`}${extra||''}</div>`;
+}
+function renderTasks(){
+  const D=S.daily;
+  const openD=D.ids.map((pi,i)=>i).filter(i=>!D.done.includes(i));
+  $('dCnt').textContent=`${D.done.length}こクリア`;
+  const next=DSTEP*(Math.floor(D.done.length/DSTEP)+1),left=next-D.done.length;
+  $('dailyList').innerHTML=`<p class="small" style="margin:0 0 4px">終わるたびに新しいおすすめが出てくるよ。あと${left}こで ${next}こクリアボーナス +${DBONUS}pt</p>`+openD.map(i=>{
+    const pi=D.ids[i];
+    return taskRow('a'+i,POOL[pi][1],POOL[pi][0],false,`<button class="x" data-act="reroll" data-i="${i}" aria-label="べつのにする" title="べつのにする">↻</button>`);
+  }).join('');
+  const open=S.tasks.filter(t=>!t.done);
+  const fin=[...S.tasks.filter(t=>t.done).map(t=>({k:'m'+t.id,t:t.t,d:t.d,at:t.doneAt||0,x:`<button class="x" data-act="del" data-id="${t.id}" aria-label="けす">✕</button>`,par:t.p})),
+    ...D.done.map(i=>({k:'a'+i,t:POOL[D.ids[i]][1],d:POOL[D.ids[i]][0],at:(D.at&&D.at[i])||0,x:'',par:'',rec:1}))].sort((a,b)=>b.at-a.at);
+  $('myList').innerHTML=open.length?open.map(t=>taskRow('m'+t.id,t.t,t.d,false,`<button class="x" data-act="del" data-id="${t.id}" aria-label="けす">✕</button>`,t.remAt,t.p)).join(''):`<p class="empty">まだないよ。思いついたことを1つメモしてみよう。</p>`;
+  $('doneBox').classList.toggle('hide',!fin.length);
+  $('doneSum').textContent=`おわったタスク（${fin.length}）`;
+  $('doneList').innerHTML=fin.slice(0,60).map(t=>taskRow(t.k,t.t,t.d,true,t.x,0,t.rec?'':t.par).replace('<div class="tt">',t.rec?'<div class="tt"><span class="par">きょうのおすすめ</span>':'<div class="tt">')).join('');
+  updAuto();
+}
+function renderShop(){
+  const card=(it,owned)=>`<div class="item"><svg viewBox="0 0 60 60">${ICON[it.id]}</svg><b>${it.n}</b><span class="small">${it.d}${it.fx?`<br>${fxText(it.fx)}`:''}${it.e&&S.inv[it.id]?`<br>もってる：${S.inv[it.id]}こ`:''}</span>
+   <button class="buy" data-act="${it.e?'buyFood':'buy'}" data-id="${it.id}" ${owned||S.pts<it.p?'disabled':''}>${owned?'もってる':it.p+'pt'}</button></div>`;
+  $('shopFood').innerHTML=FOOD.map(f=>card(f,false)).join('');
+  $('shopFur').innerHTML=FUR.filter(f=>!f.g).map(f=>card(f,S.owned.includes(f.id))).join('');
+  $('g1').disabled=S.pts<GCOST[1];$('g10').disabled=S.pts<GCOST[10];
+  renderInv();
+}
+let sel=null;
+function renderInv(){
+  const nf=FOOD.reduce((a,f)=>a+(S.inv[f.id]||0),0);
+  $('invBadge').textContent=nf||'';
+  const foods=FOOD.filter(f=>S.inv[f.id]>0),furs=FUR.filter(f=>S.owned.includes(f.id)),accs=ACC.filter(a=>S.acc.includes(a.id));
+  $('invAcc').innerHTML=accs.length?accs.map(a=>`<button class="slot" data-act="sel" data-id="${a.id}" aria-pressed="${sel===a.id}"><svg viewBox="0 0 60 60">${ICON[a.id]}</svg>${a.n}<span class="on">${S.ham.wear===a.id?'つけてる':''}</span></button>`).join(''):`<p class="empty">まだないよ。ガチャで出るよ。</p>`;
+  if(sel&&!foods.concat(furs,accs).some(x=>x.id===sel))sel=null;
+  $('invFood').innerHTML=foods.length?foods.map(f=>`<button class="slot" data-act="sel" data-id="${f.id}" aria-pressed="${sel===f.id}"><span class="n">×${S.inv[f.id]}</span><svg viewBox="0 0 60 60">${ICON[f.id]}</svg>${f.n}</button>`).join(''):`<p class="empty">まだないよ。ショップでごはんを買ってね。</p>`;
+  $('invFur').innerHTML=furs.length?furs.map(f=>`<button class="slot" data-act="sel" data-id="${f.id}" aria-pressed="${sel===f.id}"><svg viewBox="0 0 60 60">${ICON[f.id]}</svg>${f.n}<span class="on">${S.placed.includes(f.id)?'おいてる':'しまってる'}</span></button>`).join(''):`<p class="empty">まだないよ。ショップでアイテムを買ってね。</p>`;
+  const u=$('useBar');
+  if(!sel){u.classList.add('hide');return}
+  const fd=FOOD.find(x=>x.id===sel),fr=FUR.find(x=>x.id===sel),ac=ACC.find(x=>x.id===sel),it=fd||fr||ac,on=fr&&S.placed.includes(sel);
+  if(ac){u.classList.remove('hide');const w=S.ham.wear===ac.id;u.innerHTML=`<svg viewBox="0 0 60 60">${ICON[sel]}</svg><div class="tt">${ac.n}<span>${ac.d}</span></div><button data-act="wear" class="${w?'off':''}">${w?'はずす':'つける'}</button>`;return}
+  u.classList.remove('hide');
+  u.innerHTML=`<svg viewBox="0 0 60 60">${ICON[sel]}</svg><div class="tt">${it.n}<span>${fd?`${fxText(fd.fx)}・なかよし+${fd.e}・のこり${S.inv[sel]}こ`:it.d}</span></div>`+
+    (fd?`<button data-act="useFood">あげる</button>`:`<button data-act="toggleFur" class="${on?'off':''}">${on?'しまう':'おへやに置く'}</button>`);
+}
+function render(){
+  if(!S){showOnb();return}
+  $('onb').classList.add('hide');
+  ensureDay();renderTop();drawRoom();renderTasks();renderShop();
+  if(S.login.date===today())$('lbM').classList.add('hide');
+  $('paneT').classList.toggle('hide',tab!=='t');$('paneS').classList.toggle('hide',tab!=='s');$('paneI').classList.toggle('hide',tab!=='i');$('paneF').classList.toggle('hide',tab!=='f');
+  $('tabT').setAttribute('aria-selected',tab==='t');$('tabS').setAttribute('aria-selected',tab==='s');$('tabI').setAttribute('aria-selected',tab==='i');$('tabF').setAttribute('aria-selected',tab==='f');
+  renderFriends();
+}
+
+function showOnb(){
+  $('onb').classList.remove('hide');
+  $('spSel').innerHTML=Object.entries(SPECIES).map(([k,c])=>`<button class="sp" data-act="sp" data-v="${k}" aria-pressed="${k===pickSp}"><svg viewBox="-75 -60 150 115">${hamG(k)}</svg><b>${c.n}</b><span>${c.d}</span></button>`).join('');
+}
+
+// ---------- actions ----------
+const tq=[];let tBusy=false;
+function toast(m){tq.push(m);if(!tBusy)nextToast()}
+function nextToast(){const m=tq.shift();const t=$('toast');if(m===undefined){tBusy=false;return}tBusy=true;t.textContent=m;t.classList.add('on');setTimeout(()=>{t.classList.remove('on');setTimeout(nextToast,350)},1800)}
+function hop(){const g=$('hamHop');if(!g)return;g.classList.remove('hop');void g.getBBox();g.classList.add('hop')}
+
+function earn(p,msg){S.pts+=p;S.earned+=p;save();render();hop();toast(msg+` +${p}pt`)}
+function findKey(k){
+  if(k[0]==='a'){const i=+k.slice(1);return{title:POOL[S.daily.ids[i]][1],d:POOL[S.daily.ids[i]][0],i}}
+  const t=S.tasks.find(x=>x.id===k.slice(1));return t?{title:t.t,d:t.d,t}:null;
+}
+function complete(k){
+  const f=findKey(k);if(!f)return;
+  let added=false;
+  if(f.t){f.t.done=true;f.t.doneAt=Date.now()}else{S.daily.done.push(f.i);(S.daily.at=S.daily.at||{})[f.i]=Date.now();added=topUp()>0}
+  S.day.count++;S.doneAll++;S.st.happy=clampSt(S.st.happy+6);
+  if(timer&&timer.key===k)stopTimer();
+  const t=today();let bonus=0;
+  if(S.streak.last!==t){
+    const gap=S.streak.last?dayDiff(S.streak.last,t):99;
+    S.streak.prev={n:S.streak.n,last:S.streak.last};
+    S.streak.n=gap<=2?S.streak.n+1:1;S.streak.last=t;
+    bonus=5*Math.min(S.streak.n,10)+(MILE[S.streak.n]||0);
+    S.streak.bonus=bonus;S.pts+=bonus;S.earned+=bonus;
+  }
+  let db10=0;
+  if(!f.t){const m=Math.floor(S.daily.done.length/DSTEP),bn=S.daily.bn??(S.daily.bonus?1:0);if(m>bn){db10=(m-bn)*DBONUS;S.pts+=db10;S.earned+=db10}S.daily.bn=Math.max(m,bn)}
+  let gb=0;
+  if(f.t&&f.t.g){const grp=S.tasks.filter(x=>x.g===f.t.g);if(grp.every(x=>x.done&&!x.gb)){grp.forEach(x=>x.gb=true);gb=DIFF[f.t.pd||0].p;S.pts+=gb;S.earned+=gb}}
+  earn(DIFF[f.d].p,'できた！');
+  if(bonus)toast(`${S.streak.n}日れんぞくボーナス +${bonus}pt${MILE[S.streak.n]?' 🎉':''}`);
+  if(gb)toast(`「${f.t.p}」ぜんぶできた！ +${gb}pt`);
+  if(added)toast('おすすめが1こ増えたよ');
+  if(db10)toast(`おすすめ${S.daily.done.length}こクリアボーナス +${db10}pt 🎉`);
+}
+function undo(k){
+  const f=findKey(k);if(!f)return;
+  if(f.t)f.t.done=false;else{S.daily.done=S.daily.done.filter(x=>x!==f.i);
+    const m=Math.floor(S.daily.done.length/DSTEP),bn=S.daily.bn??(S.daily.bonus?1:0);
+    if(m<bn){const r=(bn-m)*DBONUS;S.pts=Math.max(0,S.pts-r);S.earned=Math.max(0,S.earned-r)}S.daily.bn=Math.min(m,bn);S.daily.bonus=0}
+  const p=DIFF[f.d].p;S.pts=Math.max(0,S.pts-p);S.earned=Math.max(0,S.earned-p);
+  S.day.count=Math.max(0,S.day.count-1);S.doneAll=Math.max(0,S.doneAll-1);
+  if(!S.day.count&&S.streak.last===today()&&S.streak.prev){
+    const b=S.streak.bonus||0;S.pts=Math.max(0,S.pts-b);S.earned=Math.max(0,S.earned-b);
+    S.streak={n:S.streak.prev.n,last:S.streak.prev.last};
+  }
+  save();render();toast('もとにもどしたよ');
+}
+function startTimer(k){
+  const f=findKey(k);if(!f)return;
+  stopTimer();
+  timer={key:k,end:Date.now()+300000,iv:setInterval(tick,500)};
+  $('tName').textContent=f.title;$('tbar').classList.remove('hide');tick();renderTasks();
+}
+function tick(){
+  if(!timer)return;
+  const left=Math.max(0,timer.end-Date.now());
+  $('tLeft').textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+  if(!left){stopTimer();earn(5,'5分とりかかれたね！');}
+}
+function stopTimer(){if(timer){clearInterval(timer.iv);timer=null}$('tbar').classList.add('hide');if(S)renderTasks()}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const a=b.dataset.act;
+  if(a==='sp'){pickSp=b.dataset.v;showOnb();return}
+  if(a==='start'){const n=$('nameIn').value.trim();if(!n)return;S=fresh(pickSp,n);ensureDay();save();render();toast(`${n}がやってきた！`);applyPend();setTimeout(checkLogin,2600);return}
+  if(a==='a2hsOk'){$('a2hs').classList.add('hide');try{localStorage.setItem('adehamu-a2hs','1')}catch(e){}return}
+  if(a==='impOnb'){const v=$('impOnb').value.trim();if(!v){toast('コードを貼りつけてね');return}importCode(v);return}
+  if(!S)return;
+  if(a==='tab'){tab=b.dataset.v;render()}
+  else if(a==='cycleD'){const j=judge($('newT').value);if(!j)return;ovD=((ovD??j.d)+1)%3;updAuto()}
+  else if(a==='done')complete(b.dataset.k);
+  else if(a==='undo')undo(b.dataset.k);
+  else if(a==='timer'){timer&&timer.key===b.dataset.k?stopTimer():startTimer(b.dataset.k)}
+  else if(a==='tstop')stopTimer();
+  else if(a==='reroll'){const i=+b.dataset.i,d=POOL[S.daily.ids[i]][0];S.daily.rr=(S.daily.rr||0)+1;S.daily.ids[i]=pickDaily(d,S.daily.date+d+'r'+S.daily.rr+Math.random(),dAvoid());save();renderTasks()}
+  else if(a==='del'){S.tasks=S.tasks.filter(t=>t.id!==b.dataset.id);save();renderTasks()}
+  else if(a==='buyFood'){const f=FOOD.find(x=>x.id===b.dataset.id);if(S.pts<f.p)return;S.pts-=f.p;S.inv[f.id]=(S.inv[f.id]||0)+1;save();render();toast(`${f.n}を「もちもの」に入れたよ`)}
+  else if(a==='sel'){sel=sel===b.dataset.id?null:b.dataset.id;renderInv()}
+  else if(a==='toggleFur'){const f=FUR.find(x=>x.id===sel);if(!f||!S.owned.includes(f.id))return;const on=S.placed.includes(f.id);S.placed=on?S.placed.filter(x=>x!==f.id):S.placed.filter(x=>!f.grp||(FUR.find(y=>y.id===x)||{}).grp!==f.grp).concat(f.id);save();render();hop();toast(on?`${f.n}をしまったよ`:`${f.n}をおへやに置いたよ`)}
+  else if(a==='useFood'){const f=FOOD.find(x=>x.id===sel);if(!f||!(S.inv[f.id]>0))return;S.inv[f.id]--;decay();const ex=allGood()?Math.round(f.e*1.5):f.e;S.ham.exp+=ex;if(f.fx.food)S.ham.fedAt=Date.now();bump(f.fx,true);const before=1+Math.floor((S.ham.exp-ex)/40);save();render();hamEat(f.id);if(innerWidth<880)$('roomBox').scrollIntoView({behavior:'smooth',block:'start'});toast(level().lv>before?`${S.ham.name}がLv.${level().lv}になった！`:`${f.id==='stick'?`${f.n}をカジカジ`:`${f.n}をもぐもぐ`}。なかよし +${ex}`)}
+  else if(a==='buy'){const f=FUR.find(x=>x.id===b.dataset.id);if(S.pts<f.p||S.owned.includes(f.id))return;S.pts-=f.p;S.owned.push(f.id);S.placed.push(f.id);save();render();hop();toast(`${f.n}をおへやに置いたよ。「もちもの」からしまえるよ`)}
+  else if(a==='pet'){if(!editMode)hamPet()}
+  else if(a==='editOn'){if(!S.placed.some(id=>!/^(wall|floor)/.test(id))){toast('おへやに置いたアイテムがないよ');return}setEdit(true)}
+  else if(a==='editOff'){setEdit(false);H.busy=false;hamSchedule();toast('もようがえしたよ')}
+  else if(a==='editReset'){S.pos={};save();roomKey='';drawRoom()}
+  else if(a==='copyCard'){if(!cardLink){toast('ちょっと待ってね');return}try{navigator.clipboard.writeText(cardLink).then(()=>toast('リンクをコピーしたよ'),()=>toast('コピーできなかったよ'))}catch(e){toast('コピーできなかったよ')}}
+  else if(a==='delFriend'){if(b.dataset.arm!=='1'){b.dataset.arm='1';b.textContent='外す？';return}S.friends=(S.friends||[]).filter(f=>f.id!==b.dataset.id);save();render();toast('ともだちから外したよ')}
+  else if(a==='gacha')gacha(+b.dataset.n);
+  else if(a==='gaClose')$('gaM').classList.add('hide');
+  else if(a==='wear'){const ac=ACC.find(x=>x.id===sel);if(!ac)return;const w=S.ham.wear===ac.id;S.ham.wear=w?'':ac.id;save();render();hop();toast(w?`${ac.n}をはずしたよ`:`${ac.n}をつけたよ`)}
+  else if(a==='sanpo')openSanpo();
+  else if(a==='spEnd')endSanpo(false);
+  else if(a==='spClose')closeSanpo();
+  else if(a==='settings'){$('renIn').value=S.ham.name;$('dailyIn').value=S.remind.daily||'';resetArm=false;$('resetBtn').textContent='はじめからやりなおす';$('syncTxt').textContent='記録はこの端末に保存されています。iPhoneは「ホーム画面に追加」したアイコンから開くと、ずっと残ります。機種変更のときは、下の引き継ぎコードを使ってね。';$('expOut').value='つくっています…';$('impBtn').dataset.arm='';$('impBtn').textContent='読み込む（いまの記録は上書き）';pack(slim(S)).then(c=>{$('expOut').value=c});$('setM').classList.remove('hide')}
+  else if(a==='expCopy'){const t=$('expOut');t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok){try{navigator.clipboard.writeText(t.value).then(()=>toast('コピーしたよ'),()=>toast('長押しで全部選んでコピーしてね'));return}catch(e){}}toast(ok?'コピーしたよ':'長押しで全部選んでコピーしてね')}
+  else if(a==='imp'){const v=$('impIn').value.trim();if(!v){toast('コードを貼りつけてね');return}if(!b.dataset.arm){b.dataset.arm='1';b.textContent='もう一度押すと上書きするよ';return}importCode(v)}
+  else if(a==='close')$('setM').classList.add('hide');
+  else if(a==='setDaily'){const v=$('dailyIn').value;if(!v)return;S.remind.daily=v;const [h,m]=v.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);S.remind.last=d.getTime()<=Date.now()?today():'';save();toast(`毎日${v}に声をかけるね`)}
+  else if(a==='clrDaily'){S.remind.daily='';$('dailyIn').value='';save();toast('毎日のリマインドをやめたよ')}
+  else if(a==='claimLogin'){$('lbM').classList.add('hide');if(S.login.date===today())return;const idx=S.login.n%7;S.login={date:today(),n:S.login.n+1};earn(LOGIN[idx],'ログインボーナス');setTimeout(checkRem,800)}
+  else if(a==='remStart'){const r=remCur;closeRem();if(r)startTimer('m'+r.id)}
+  else if(a==='remDone'){const r=remCur;closeRem();if(r&&S.tasks.find(x=>x.id===r.id&&!x.done))complete('m'+r.id)}
+  else if(a==='remSnooze'){const t=remCur&&S.tasks.find(x=>x.id===remCur.id);if(t){t.remAt=Date.now()+6e5;t.remShown=false;save();renderTasks();toast('10分後にまた呼ぶね')}closeRem()}
+  else if(a==='remList'){closeRem();tab='t';render();$('dailyList').scrollIntoView({behavior:'smooth',block:'center'})}
+  else if(a==='remClose')closeRem();
+  else if(a==='pick')showPick();
+  else if(a==='pickAgain')showPick(pickCur&&pickCur.k);
+  else if(a==='pickTimer'){const p=pickCur;closeRem();if(p)startTimer(p.k)}
+  else if(a==='pickWork'){const p=pickCur;closeRem();openWork(p&&p.k)}
+  else if(a==='work')openWork();
+  else if(a==='wDur'){wDur=+b.dataset.i;$('wDurs').querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===wDur))}
+  else if(a==='wStart'){const w=WDUR[wDur],key=$('wSel').value;const f=key&&findKey(key);
+    work={key,m:w.m,p:w.p,total:w.m*60000,end:Date.now()+w.m*60000,paused:false,mi:-1,iv:setInterval(wTick,500)};
+    $('wTask').textContent=f?`「${f.title}」をやってるよ`:'作業中';
+    $('wSetup').classList.add('hide');$('wRun').classList.remove('hide');$('wPauseBtn').textContent='ちょっと休憩';drawWork('いっしょにがんばろ');wTick()}
+  else if(a==='wPause'){if(!work)return;if(!work.paused){work.left=Math.max(0,work.end-Date.now());work.paused=true;$('workOv').classList.add('paused');b.textContent='再開する';$('wTalk').textContent='ひと休み〜'}else{work.end=Date.now()+work.left;work.paused=false;$('workOv').classList.remove('paused');b.textContent='ちょっと休憩';$('wTalk').textContent='またいこっか';}}
+  else if(a==='wStop'){if(work)endWork(false)}
+  else if(a==='wDone'){const k=b.dataset.k;closeWork();if(k&&!isDoneKey(k))complete(k)}
+  else if(a==='wClose')closeWork();
+  else if(a==='rename'){const n=$('renIn').value.trim();if(n){S.ham.name=n;save();render();toast(`これからは「${n}」だよ`)}}
+  else if(a==='reset'){if(!resetArm){resetArm=true;b.textContent='ほんとうに？ もう一度押すとリセット';return}stopTimer();S=null;try{localStorage.removeItem(KEY)}catch(e){}saveHash();if(ref)writing=writing.then(()=>ref.delete()).catch(()=>{});$('setM').classList.add('hide');$('nameIn').value='';$('goBtn').disabled=true;render()}
+});
+$('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.add('hide')});
+$('nameIn').addEventListener('input',e=>{$('goBtn').disabled=!e.target.value.trim()});
+$('addF').addEventListener('submit',e=>{
+  e.preventDefault();const v=$('newT').value.trim();if(!v||!S)return;
+  let remAt=0;const rv=$('remIn').value;
+  if(rv){const [h,m]=rv.split(':').map(Number);const d=new Date();d.setHours(h,m,0,0);if(d.getTime()<=Date.now())d.setDate(d.getDate()+1);remAt=d.getTime()}
+  const jd=ovD??judge(v).d;ovD=null;
+  S.tasks.push({id:uid(),t:v,d:jd,done:false,at:Date.now(),remAt,remShown:false});
+  $('remIn').value='';
+  const fin=S.tasks.filter(t=>t.done);if(fin.length>150){const old=new Set(fin.sort((a,b)=>a.doneAt-b.doneAt).slice(0,fin.length-150).map(t=>t.id));S.tasks=S.tasks.filter(t=>!old.has(t.id))}
+  $('newT').value='';save();renderTasks();toast(remAt?`${hm(remAt)}になったら声をかけるね`:'メモしたよ');
+});
+
+// ---------- automatic points from the task text ----------
+let ovD=null;
+const KW=[
+  [2,['レポート','論文','資料','企画','書類','確定申告','申告','申請','手続','役所','銀行','支払','振込','請求','引っ越','引越','大掃除','断捨離','面接','試験','テスト勉強','提出','締め切り','締切','プレゼン','発表','修理','解約','契約','病院','歯医者','電話','後回し','税金','保険','履歴書','衣替え']],
+  [1,['メール','返信','連絡','洗濯','料理','自炊','買い物','かいもの','掃除','そうじ','片付','かたづけ','整理','洗い物','食器','皿洗','勉強','宿題','課題','運動','散歩','さんぽ','ジョギング','筋トレ','風呂','シャワー','調べ','読む','書く','準備','ゴミ出し','アイロン','布団','予約','作業','仕事','会議','打ち合わせ']],
+  [0,['水','飲む','薬','歯みがき','歯磨き','顔を洗','着替','カーテン','窓','開く','確認','見る','スタンプ','充電','起きる','ストレッチ','深呼吸','トイレ','ベッド','服を決め']]
+];
+function judge(t){
+  t=(t||'').trim();if(!t)return null;
+  let base=null,hit='';
+  for(const [d,ws] of KW)for(const w of ws)if(t.includes(w)&&(base===null||d>base)){base=d;hit=w}
+  let sc=base??1;const why=[hit?`「${hit}」`:'ふつうのタスク'];
+  if(/(全部|ぜんぶ|すべて|全て|一気に|まとめて|大量|いっぱい)/.test(t)){sc++;why.push('量が多そう')}
+  if(/(だけ|少し|すこし|ちょっと|1つ|ひとつ|一つ|1行|1枚|1通|1問|1回|1個|1冊|1件)/.test(t)){sc--;why.push('小さめ')}
+  const m=t.match(/(\d+)\s*分/),h=/(\d+\s*時間|半日|一日|1日)/.test(t);
+  if(h||(m&&+m[1]>=30)){sc++;why.push('時間がかかりそう')}else if(m&&+m[1]<=10){sc--;why.push('すぐ終わりそう')}
+  return{d:Math.max(0,Math.min(2,sc)),why:why.join('・')};
+}
+function updAuto(){
+  const b=$('autoD');if(!b)return;
+  const j=judge($('newT').value);
+  if(!j){b.innerHTML=`<span>書くと、ハムがポイントを決めるよ</span>`;return}
+  const d=ovD??j.d,D=DIFF[d];
+  b.innerHTML=`<b>${D.n} +${D.p}pt</b><span>${ovD===null?`ハムの見立て：${esc(j.why)}`:'手動で変えたよ'}</span><i>ちがう？</i>`;
+}
+$('newT').addEventListener('input',()=>{ovD=null;updAuto()});
+
+// ---------- ともだちカード ----------
+const APP_URL=location.origin+location.pathname;
+let pendFriend=null,cardLink='';
+const num=(v,lo,hi)=>Math.max(lo,Math.min(hi,Math.round(+v||0)));
+function cleanCard(c){
+  if(!c||typeof c.id!=='string'||typeof c.n!=='string')throw new Error('bad');
+  return{id:c.id.slice(0,20),n:c.n.slice(0,12),sp:SPECIES[c.sp]?c.sp:'golden',w:ACC.some(a=>a.id===c.w)?c.w:'',lv:num(c.lv,1,999),
+    s:(Array.isArray(c.s)?c.s:[]).slice(0,4).map(v=>num(v,0,100)),k:num(c.k,0,9999),t:num(c.t,0,999),a:num(c.a,0,999999),at:num(c.at,0,9e15)};
+}
+function myCard(){
+  if(!S.pid){S.pid=uid()}
+  decay();
+  return{id:S.pid,n:S.ham.name,sp:S.ham.sp,w:S.ham.wear||'',lv:level().lv,s:STATS.map(x=>Math.round(S.st[x.k])),k:curStreak(),t:S.day.date===today()?S.day.count:0,a:S.doneAll,at:Date.now()};
+}
+async function refreshCard(){
+  if(!S)return;
+  const hadPid=!!S.pid,c=myCard();if(!hadPid)save();
+  try{
+    const code=await pack(c,'f');
+    cardLink=`${APP_URL}?openExternalBrowser=1#${code}`;
+    const text=`${S.ham.name}のともだちカードだよ！\nLv.${c.lv}・きょう${c.t}こできた・れんぞく${c.k}日\nタップすると、あでハムちゃんのともだちに追加されるよ\n${cardLink}`;
+    const a=$('lineBtn');a.href='https://line.me/R/share?text='+encodeURIComponent(text);a.setAttribute('aria-disabled','false');
+  }catch(e){}
+}
+function addFriend(c){
+  if(!S.friends)S.friends=[];
+  if(S.pid&&c.id===S.pid){toast('これは自分のカードだよ');saveHash();return}
+  const i=S.friends.findIndex(f=>f.id===c.id);
+  if(i<0){S.friends.unshift(c);toast(`${c.n}がともだちになったよ！`)}
+  else if(c.at>=S.friends[i].at){S.friends[i]=c;toast(`${c.n}のようすを更新したよ`)}
+  else{toast(`${c.n}のもっと新しいカードをもう持ってるよ`)}
+  S.friends=S.friends.slice(0,50);
+  tab='f';save();render();
+  setTimeout(()=>{const el=$('paneF');if(el&&innerWidth<880)el.scrollIntoView({behavior:'smooth',block:'start'})},300);
+}
+function applyPend(){if(pendFriend&&S){const c=pendFriend;pendFriend=null;addFriend(c)}}
+function showPendNote(){
+  const n=$('pendNote');if(n){n.textContent=`${pendFriend.n}のともだちカードを受け取ったよ。いつも遊んでいる記録で始めると、ともだちに追加されるよ。前の記録がある人は、下の「引き継ぎコードで続きから」を使ってね。`;n.classList.remove('hide')}
+}
+function ago(t){const m=Math.floor((Date.now()-t)/6e4);return m<1?'たったいま':m<60?`${m}分前`:m<1440?`${Math.floor(m/60)}時間前`:`${Math.floor(m/1440)}日前`}
+function renderFriends(){
+  if(!S||!$('fList'))return;
+  $('myCardHam').innerHTML=hamG(S.ham.sp,S.ham.wear);$('myCardName').textContent=S.ham.name;
+  if(tab==='f')refreshCard();
+  const F=S.friends||[];$('fCnt').textContent=F.length?`${F.length}ひき`:'';
+  $('fList').innerHTML=F.length?F.map(f=>`<div class="fr"><svg viewBox="-75 -90 150 145">${hamG(f.sp,f.w)}</svg><div>
+    <button class="x" data-act="delFriend" data-id="${esc(f.id)}" aria-label="ともだちから外す">✕</button>
+    <b>${esc(f.n)}</b> <span class="tag">${SPECIES[f.sp].n} Lv.${f.lv}</span>
+    <div class="small">きょう${f.t}こ・れんぞく${f.k}日・ぜんぶで${f.a}こ</div>
+    <div class="fstat">${STATS.map((x,i)=>`<div><span>${x.n}</span><i><u style="width:${f.s[i]||0}%;background:${x.c}"></u></i></div>`).join('')}</div>
+    <div class="small">${ago(f.at)}のようす</div></div></div>`).join(''):`<p class="empty">まだいないよ。ともだちカードを送り合ってみよう。</p>`;
+}
+
+// ---------- reminders ----------
+let remCur=null;const baseTitle=document.title;
+const isOpen=id=>!$(id).classList.contains('hide');
+function chirp(){try{const A=window.AudioContext||window.webkitAudioContext;const c=new A();[880,1175].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,c.currentTime+i*.15);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.15+.14);o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.15);o.stop(c.currentTime+i*.15+.15)})}catch(e){}}
+function showRem(r){
+  remCur=r;const n=S.ham.name;
+  $('remHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  const B=(a,t,main)=>`<button class="${main?'go':'mini'}" style="margin:0;min-height:${main?56:44}px" data-act="${a}">${t}</button>`;
+  if(r.kind==='task'){
+    $('remTitle').textContent=`${n}「時間だよ〜」`;
+    $('remMsg').textContent=`「${r.title}」の時間になったよ`;
+    $('remBtns').innerHTML=B('remStart','5分だけやってみる',1)+B('remDone','もうできた！')+B('remSnooze','10分後にもう一度')+B('remClose','あとで');
+  }else{
+    $('remTitle').textContent=`${n}「きょうはどうだった？」`;
+    $('remMsg').textContent='まだ0こだよ。かんたんなのを1つだけ、いっしょにやってみない？';
+    $('remBtns').innerHTML=B('remList','おすすめを見る',1)+B('remClose','あとで');
+  }
+  $('remM').classList.remove('hide');document.title='⏰ '+n+'が呼んでるよ';chirp();
+}
+function closeRem(){remCur=null;$('remM').classList.add('hide');document.title=baseTitle;setTimeout(checkRem,500)}
+function checkRem(){
+  if(!S||isOpen('onb')||isOpen('remM')||isOpen('lbM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM'))return;
+  ensureDay();const now=Date.now();
+  const t=S.tasks.find(x=>!x.done&&x.remAt&&x.remAt<=now&&!x.remShown);
+  if(t){t.remShown=true;save();renderTasks();showRem({kind:'task',id:t.id,title:t.t});return}
+  if(S.remind.daily&&S.remind.last!==today()){
+    const [h,m]=S.remind.daily.split(':').map(Number),d=new Date();d.setHours(h,m,0,0);
+    if(now>=d.getTime()){S.remind.last=today();save();if(!S.day.count)showRem({kind:'daily'})}
+  }
+}
+setInterval(checkRem,15000);
+
+// ---------- なにからやる？ ----------
+let pickCur=null;
+function cands(){
+  const c=[];
+  S.daily.ids.forEach((pi,i)=>{if(!S.daily.done.includes(i))c.push({k:'a'+i,t:POOL[pi][1],d:POOL[pi][0]})});
+  S.tasks.filter(t=>!t.done).forEach(t=>c.push({k:'m'+t.id,t:t.t,d:t.d,due:t.remAt&&t.remAt<=Date.now()+36e5}));
+  return c;
+}
+function choose(avoid){
+  let c=cands();if(!c.length)return null;
+  if(c.length>1&&avoid)c=c.filter(x=>x.k!==avoid);
+  const due=c.filter(x=>x.due);if(due.length)c=due;
+  const md=Math.min(...c.map(x=>x.d));c=c.filter(x=>x.d===md);
+  return c[Math.floor(Math.random()*c.length)];
+}
+const PICKLINE=['これにしよ！','まずはこれだけでいいよ','これならできそう！','これからいってみよ〜'];
+function showPick(avoid){
+  ensureDay();const p=choose(avoid);pickCur=p;
+  const n=S.ham.name;$('remHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  const B=(a,t,main)=>`<button class="${main?'go':'mini'}" style="margin:0;min-height:${main?56:44}px" data-act="${a}">${t}</button>`;
+  if(!p){$('remTitle').textContent=`${n}「ぜんぶおわってる！」`;$('remMsg').textContent='きょうはもう十分がんばったよ。ゆっくりしよ。';$('remBtns').innerHTML=B('remClose','とじる',1)}
+  else{
+    $('remTitle').textContent=`${n}「${PICKLINE[Math.floor(Math.random()*PICKLINE.length)]}」`;
+    $('remMsg').textContent=`「${p.t}」 ${DIFF[p.d].s} +${DIFF[p.d].p}pt`;
+    $('remBtns').innerHTML=B('pickTimer','5分だけやってみる',1)+B('pickWork','いっしょに作業する')+B('pickAgain','べつのにして')+B('remClose','とじる');
+  }
+  remCur=null;$('remM').classList.remove('hide');hop();
+}
+
+// ---------- いっしょに作業 ----------
+const WDUR=[{m:15,p:10},{m:25,p:20},{m:45,p:40}];
+const WTALK=['いっしょにがんばろ','カキカキ…','いい感じだよ〜','ちょっとお水のむ？','となりにいるからね','すすんでるね！','のこりも、ゆっくりでいいよ'];
+let wDur=1,work=null;
+function drawWork(talk){
+  $('wScene').innerHTML=`<circle id="wGlow" cx="70" cy="40" r="60" fill="#ffd84d" opacity=".35"/>
+  <path d="M60 20h22l12 30H48Z" fill="#ffd84d"/><rect x="69" y="50" width="4" height="90" fill="#8a6a4a"/>
+  <rect x="20" y="150" width="260" height="14" rx="4" fill="#a0683c"/><rect x="36" y="164" width="12" height="46" fill="#7a4f2c"/><rect x="252" y="164" width="12" height="46" fill="#7a4f2c"/>
+  <g transform="translate(160 112) scale(.75)"><g id="wBob">${hamG(S.ham.sp,S.ham.wear)}</g></g>
+  <path d="M118 150l42-10 42 10Z" fill="#fff"/><path d="M118 150l42-10v10Z" fill="#f1ebe0"/><path d="M160 140v10" stroke="#ccc"/>
+  <g id="wPen"><rect x="180" y="118" width="5" height="30" rx="2" fill="#ff6b57" transform="rotate(25 182 148)"/></g>
+  <g transform="translate(222 40)"><rect x="-70" y="-24" width="140" height="44" rx="18" fill="#fffdf6"/><path d="M-30 18l-8 16 22-16Z" fill="#fffdf6"/><text text-anchor="middle" y="5" font-size="15" font-weight="700" fill="#3b2414" font-family="'M PLUS Rounded 1c',sans-serif" id="wTalk"></text></g>`;
+  $('wTalk').textContent=talk;
+}
+function openWork(key){
+  stopTimer();ensureDay();
+  const c=cands();
+  $('wSel').innerHTML=`<option value="">（えらばない）</option>`+c.map(x=>`<option value="${x.k}">${esc(x.t)}</option>`).join('');
+  if(key)$('wSel').value=key;
+  $('wDurs').innerHTML=WDUR.map((w,i)=>`<button data-act="wDur" data-i="${i}" aria-pressed="${i===wDur}">${w.m}分<small>+${w.p}pt</small></button>`).join('');
+  drawWork('なにする？');
+  $('wSetup').classList.remove('hide');$('wRun').classList.add('hide');$('wEnd').classList.add('hide');
+  $('workOv').classList.remove('hide');$('workOv').classList.remove('paused');
+}
+function wTick(){
+  if(!work||work.paused)return;
+  const left=Math.max(0,work.end-Date.now());
+  $('wLeft').textContent=Math.floor(left/60000)+':'+String(Math.floor(left/1000)%60).padStart(2,'0');
+  const el=work.total-left,mi=Math.floor(el/180000)%WTALK.length;
+  if(mi!==work.mi){work.mi=mi;$('wTalk').textContent=WTALK[mi]}
+  document.title=$('wLeft').textContent+' いっしょに作業中';
+  if(!left)endWork(true);
+}
+function endWork(full){
+  clearInterval(work.iv);document.title=baseTitle;
+  const w=work;work=null;
+  $('wRun').classList.add('hide');$('wEnd').classList.remove('hide');$('workOv').classList.add('paused');
+  const B=(a,t,main)=>`<button class="${main?'go':'mini'}" style="margin:0" data-act="${a}" ${a==='wDone'?`data-k="${w.key}"`:''}>${t}</button>`;
+  let p=w.p;
+  if(!full){const mins=(w.total-(w.paused?w.left:Math.max(0,w.end-Date.now())))/60000;p=Math.floor(mins/5)*2}
+  $('wTalk').textContent=full?'やったね！':'おつかれさま';
+  $('wEndTitle').textContent=full?`${w.m}分がんばったね！`:'ここまでできたのもえらい！';
+  $('wEndMsg').textContent=p?`+${p}pt`:'またいっしょにやろうね。';
+  if(p){S.pts+=p;S.earned+=p;save();render()}
+  $('wEndBtns').innerHTML=(w.key&&findKey(w.key)&&!isDoneKey(w.key)?B('wDone','タスクもおわった！',1)+B('wClose','まだ途中（とじる）'):B('wClose','とじる',1));
+}
+function isDoneKey(k){return k[0]==='a'?S.daily.done.includes(+k.slice(1)):!!(S.tasks.find(t=>t.id===k.slice(1))||{}).done}
+function closeWork(){if(work){clearInterval(work.iv);work=null}document.title=baseTitle;$('workOv').classList.add('hide');setTimeout(()=>{checkLogin();checkRem()},400)}
+
+// keep speech text inside the picture, even while the hamster walks near an edge
+function fitSay(tid,pid,W){
+  const t=$(tid),g=$(pid);if(!t||!g)return;
+  if(!t.textContent){if(t.getAttribute('x'))t.removeAttribute('x');return}
+  const m=new DOMMatrix(getComputedStyle(g).transform),sx=m.a||1,cx=m.e,hw=t.getComputedTextLength()*sx/2+8;
+  const want=Math.max(hw,Math.min(W-hw,cx));
+  t.setAttribute('x',((want-cx)/sx).toFixed(1));
+}
+(function sayLoop(){try{fitSay('hamSay','hamPos',400);if(SP)fitSay('spSay','spPos',400)}catch(e){}requestAnimationFrame(sayLoop)})();
+
+// ---------- へやんぽ ----------
+const SP_COOL=60*60000,SP_LEN=180000;
+const SPOTS=[
+  {x:68,y:272,t:'ダンボールのにおい〜'},{x:72,y:192,t:'ソファーの下、落ちつく〜'},{x:338,y:182,t:'本だなのすきまをたんけん！'},
+  {x:205,y:258,t:'ラグふかふか〜'},{x:318,y:286,t:'スリッパ発見！'},{x:200,y:172,t:'おひさまぽかぽか'},
+  {x:208,y:222,t:'テーブルの下は秘密基地'},{x:360,y:240,t:'くつした…ふしぎなにおい'}
+];
+let SP=null;
+function spRoom(){
+  const plank=[0,1,2,3,4,5,6].map(i=>`<path d="M0 ${168+i*20}H400" stroke="#c89560" stroke-width="1.5"/>`).join('');
+  return `<rect width="400" height="160" fill="#f4ead8"/><rect y="152" width="400" height="10" fill="#e2cfae"/>
+  <rect y="160" width="400" height="140" fill="#d9a872"/>${plank}
+  <g><rect x="150" y="18" width="100" height="92" rx="4" fill="#fff"/><rect x="156" y="24" width="88" height="80" fill="#bfe3ff"/><circle cx="226" cy="44" r="10" fill="#ffe28a"/><path d="M200 24v80M156 64h88" stroke="#fff" stroke-width="4"/>
+   <path d="M140 12h26q-6 50 4 100h-30Z" fill="#ff9e9e"/><path d="M260 12h-26q6 50-4 100h30Z" fill="#ff9e9e"/></g>
+  <path d="M160 162h82l30 40H140Z" fill="#fff6c9" opacity=".7"/>
+  <ellipse cx="205" cy="258" rx="150" ry="36" fill="#ffb4a8"/><ellipse cx="205" cy="258" rx="128" ry="27" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="8 6"/>
+  <g><rect x="10" y="98" width="124" height="58" rx="16" fill="#7a9cc6"/><rect x="4" y="132" width="136" height="38" rx="12" fill="#8fb0d8"/><rect x="0" y="120" width="22" height="50" rx="10" fill="#6f8fba"/><rect x="122" y="120" width="22" height="50" rx="10" fill="#6f8fba"/>
+   <rect x="16" y="170" width="112" height="16" fill="#00000026"/><rect x="14" y="170" width="8" height="18" fill="#6b4226"/><rect x="122" y="170" width="8" height="18" fill="#6b4226"/></g>
+  <g><rect x="296" y="36" width="88" height="140" fill="#a0683c"/><rect x="302" y="42" width="76" height="40" fill="#7a4f2c"/><rect x="302" y="88" width="76" height="40" fill="#7a4f2c"/><rect x="302" y="134" width="76" height="36" fill="#7a4f2c"/>
+   ${[[304,52,'#ff6b57'],[314,48,'#4aa3df'],[326,56,'#ffd84d'],[336,50,'#3fae6a'],[306,96,'#ff9e9e'],[318,100,'#8f7aa8'],[340,94,'#4aa3df'],[352,98,'#ff6b57']].map(([x,y,c])=>`<rect x="${x}" y="${y}" width="9" height="${y<90?82-y:128-y}" fill="${c}"/>`).join('')}
+   <rect x="350" y="146" width="22" height="24" rx="3" fill="#ffd84d"/></g>
+  <g><rect x="146" y="186" width="120" height="10" rx="4" fill="#c8945a"/><rect x="154" y="196" width="7" height="34" fill="#a0683c"/><rect x="251" y="196" width="7" height="34" fill="#a0683c"/><rect x="180" y="176" width="22" height="12" rx="3" fill="#fff"/><rect x="206" y="172" width="12" height="16" rx="3" fill="#ff9e9e"/></g>
+  <g><path d="M36 236h62v40H36Z" fill="#c8945a"/><path d="M36 236l-10-14h62l10 14Z" fill="#dcae78"/><path d="M98 236l10-14v40l-10 14Z" fill="#b07a42"/><rect x="58" y="252" width="20" height="4" fill="#9a6a3a"/></g>
+  <g><ellipse cx="306" cy="288" rx="16" ry="8" fill="#ffd84d"/><ellipse cx="336" cy="284" rx="16" ry="8" fill="#ffd84d"/><path d="M296 284q10-8 20 0M326 280q10-8 20 0" fill="#f0b400"/></g>
+  <path d="M352 232q10-4 14 2l6 14q-6 6-12 0Z" fill="#fff" stroke="#ccc"/>`;
+}
+function spBars(){
+  $('spBars').innerHTML=STATS.filter(x=>x.k!=='food').map(x=>{const v=Math.round(S.st[x.k]);return `<div class="sb"><span>${x.n}${SP&&SP.g[x.k]?`<em>+${SP.g[x.k]}</em>`:''}</span><b>${v}</b><i><u style="width:${v}%;background:${x.c}"></u></i></div>`}).join('');
+}
+function openSanpo(){
+  const w=S.walkAt?S.walkAt+SP_COOL-Date.now():0;
+  if(w>0){toast(`${S.ham.name}はおひるね中。あと${Math.ceil(w/6e4)}分でいけるよ`);return}
+  decay();stopTimer();
+  SP={tok:0,x:205,y:258,end:Date.now()+SP_LEN,g:{health:0,exercise:0,happy:0},last:-1,seen:new Set(),tm:0,st:0,iv:setInterval(spTick,500)};
+  const k=stage(level().lv)[1]*.55;
+  $('spScene').innerHTML=spRoom()+`<g id="spPos" style="transform:translate(${SP.x}px,${SP.y}px)"><ellipse rx="${58*k}" ry="${9*k}" fill="#00000030"/>
+    <g transform="translate(0 ${-50*k}) scale(${k})"><g id="spBob">${hamG(S.ham.sp,S.ham.wear)}</g></g>
+    <text id="spSay" text-anchor="middle" y="${-118*k}" font-size="15" font-weight="800" fill="#3b2414" stroke="#fffdf6" stroke-width="5" paint-order="stroke" font-family="'M PLUS Rounded 1c',sans-serif"></text></g>`;
+  $('spRun').classList.remove('hide');$('spDone').classList.add('hide');
+  $('spOv').classList.remove('hide');spBars();spTick();
+  spSay('いってきまーす！');setTimeout(()=>{if(SP)spNext()},1200);
+}
+const spWait=ms=>new Promise(r=>{SP.tm=setTimeout(r,ms)});
+function spSay(t,ms){const e=$('spSay');if(!e)return;e.textContent=t;clearTimeout(SP&&SP.st);if(ms&&SP)SP.st=setTimeout(()=>{e.textContent=''},ms)}
+function spWalk(x,y){
+  const e=$('spPos'),b=$('spBob');const dur=Math.max(.3,Math.hypot(x-SP.x,y-SP.y)/65);
+  b.classList.remove('hop');b.classList.add('walk');e.style.transition=`transform ${dur}s linear`;e.style.transform=`translate(${x}px,${y}px)`;SP.x=x;SP.y=y;
+  return spWait(dur*1000).then(()=>{b.classList.remove('walk')});
+}
+function spHop(){const b=$('spBob');b.classList.remove('hop');void b.getBBox();b.classList.add('hop')}
+function spGain(ex,hp,he){
+  const add=(k,v,cap)=>{const a=Math.min(v,cap-SP.g[k]);if(a>0){SP.g[k]+=a;S.st[k]=clampSt(S.st[k]+a)}};
+  add('exercise',ex,30);add('happy',hp,25);add('health',he,12);spBars();
+}
+async function spNext(){
+  if(!SP)return;const tok=++SP.tok,ok=()=>SP&&tok===SP.tok;
+  let i;do{i=Math.floor(Math.random()*SPOTS.length)}while(i===SP.last);SP.last=i;
+  const p=SPOTS[i];spSay('');
+  await spWalk(p.x+Math.random()*10-5,p.y);if(!ok())return;
+  spSay(p.t);spHop();SP.seen.add(i);spGain(4,3,2);
+  await spWait(2300+Math.random()*1500);if(!ok())return;
+  spNext();
+}
+$('spScene').addEventListener('click',async e=>{
+  if(!SP||SP.done)return;
+  const sv=$('spScene'),pt=sv.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;
+  const q=pt.matrixTransform(sv.getScreenCTM().inverse());
+  if(q.y<168)return;
+  const tok=++SP.tok,ok=()=>SP&&tok===SP.tok;clearTimeout(SP.tm);
+  spSay('なになに？');
+  await spWalk(Math.max(34,Math.min(366,q.x)),Math.min(290,q.y));if(!ok())return;
+  spHop();spSay('なにかあった？',1500);spGain(2,2,0);
+  await spWait(1800);if(!ok())return;spNext();
+});
+function spTick(){
+  if(!SP||SP.done)return;
+  const l=Math.max(0,SP.end-Date.now());
+  $('spLeft').textContent=Math.floor(l/60000)+':'+String(Math.floor(l/1000)%60).padStart(2,'0');
+  if(!l)endSanpo(true);
+}
+function endSanpo(full){
+  if(!SP||SP.done)return;
+  SP.done=true;SP.tok++;clearTimeout(SP.tm);clearInterval(SP.iv);
+  if(Object.values(SP.g).some(v=>v>0))S.walkAt=Date.now();save();render();
+  spSay(full?'たのしかった〜':'ただいま！');
+  $('spRun').classList.add('hide');$('spDone').classList.remove('hide');
+  $('spDoneT').textContent=full?'たくさん歩いて、まんぞく！':'おかえり！';
+  const g=Object.fromEntries(Object.entries(SP.g).filter(([,v])=>v>0));
+  $('spDoneM').textContent=(Object.keys(g).length?fxText(g):'ちょっとだけのおさんぽだったね')+`　／　見つけた場所 ${SP.seen.size}/${SPOTS.length}`;
+}
+function closeSanpo(){if(SP){if(!SP.done)endSanpo(false);clearInterval(SP.iv);SP=null}$('spOv').classList.add('hide');setTimeout(()=>{checkLogin();checkRem()},400)}
+
+// ---------- ガチャ ----------
+const GCOST={1:50,10:450},GREF={R:20,SR:60};
+const GPOOL={SR:['crown','halo','hammock','wall2','wall3','castle'],R:['ribbon','hat','glasses','scarf','hachi','sung','bowtie','beret','flower','sand','garland','balloon'],N:FOOD.map(f=>f.id)};
+const itemOf=id=>FOOD.find(x=>x.id===id)||FUR.find(x=>x.id===id)||ACC.find(x=>x.id===id);
+$('gCaps').innerHTML=[[38,40,'#ff6b57'],[60,30,'#4aa3df'],[82,42,'#ffc93c'],[46,62,'#3fae6a'],[70,60,'#ff9e9e'],[58,76,'#8f7aa8'],[30,70,'#ffd84d'],[88,68,'#7fc8f5']].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="11" fill="${c}"/><path d="M${x-11} ${y}h22" stroke="#fff" stroke-width="2"/>`).join('');
+function gacha(n){
+  const cost=GCOST[n];if(S.pts<cost){toast('ポイントがたりないよ');return}
+  S.pts-=cost;S.gcount=(S.gcount||0)+n;
+  const rars=Array.from({length:n},()=>{const r=Math.random();return r<.05?'SR':r<.30?'R':'N'});
+  if(n===10&&rars.every(r=>r==='N'))rars[9]='R';
+  let refund=0,news=0;
+  const res=rars.map(rar=>{
+    const pool=GPOOL[rar],id=pool[Math.floor(Math.random()*pool.length)],it=itemOf(id);
+    if(rar==='N'){S.inv[id]=(S.inv[id]||0)+1;return{id,rar,n:it.n,note:''}}
+    const isAcc=ACC.some(a=>a.id===id),list=isAcc?S.acc:S.owned;
+    if(list.includes(id)){refund+=GREF[rar];return{id,rar,n:it.n,note:`かぶり +${GREF[rar]}pt`}}
+    list.push(id);news++;return{id,rar,n:it.n,note:'NEW!'};
+  });
+  if(refund){S.pts+=refund}
+  save();render();
+  const best=rars.includes('SR')?'SR':rars.includes('R')?'R':'N',cc={SR:'#ffc93c',R:'#4aa3df',N:'#f3ede4'}[best];
+  $('gMachine').classList.remove('spinH');void $('gMachine').getBBox();$('gMachine').classList.add('spinH');
+  $('gaT').textContent=n===1?'ハムガチャ':'ハムガチャ 10回';
+  const cap=$('gCap');cap.style.display='block';cap.style.animation='none';void cap.getBBox();cap.style.animation='';
+  cap.innerHTML=`<circle cx="55" cy="55" r="46" fill="${cc}" stroke="#3b2414" stroke-width="3"/><path d="M9 55h92" stroke="#3b2414" stroke-width="3"/><path d="M9 55a46 46 0 0 0 92 0Z" fill="#fffdf6" stroke="#3b2414" stroke-width="3"/><circle cx="40" cy="34" r="8" fill="#fff" opacity=".6"/>`;
+  $('gaRes').innerHTML=res.map(r=>`<div class="${r.rar}"><svg viewBox="0 0 60 60">${ICON[r.id]}</svg><span class="rar ${r.rar}">${r.rar}</span><br>${r.n}${r.note?`<em>${r.note}</em>`:''}</div>`).join('');
+  $('gaSum').textContent='';
+  const ag=$('gaAgain');ag.dataset.n=n;ag.textContent=`もう${n}回（${cost}pt）`;ag.disabled=S.pts<cost;
+  $('gaM').classList.remove('hide');
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  setTimeout(()=>{
+    cap.style.display='none';
+    [...$('gaRes').children].forEach((d,i)=>setTimeout(()=>d.classList.add('on'),i*(reduce?0:110)));
+    const parts=[];if(news)parts.push(`NEW ${news}こ`);if(refund)parts.push(`かぶりで +${refund}pt もどったよ`);
+    $('gaSum').textContent=parts.join('・')+(news?'　「もちもの」から使えるよ':'');
+    if(best==='SR')hop();
+  },reduce?0:1100);
+}
+
+// ---------- login bonus ----------
+function checkLogin(){
+  if(!S||isOpen('onb')||isOpen('remM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM'))return;
+  ensureDay();if(S.login.date===today())return;
+  const idx=S.login.n%7;
+  $('lbHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  $('lbTitle').textContent=`ログインボーナス ${S.login.n+1}日目`;
+  $('lbStamps').innerHTML=LOGIN.map((p,i)=>`<div class="${i<idx?'got':i===idx?'now':''}">${i+1}日<b>${i<idx?'✓':p}</b></div>`).join('');
+  $('lbMsg').textContent=`${S.ham.name}「きてくれてうれしい！ +${LOGIN[idx]}pt」`;
+  $('lbM').classList.remove('hide');
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkLogin();checkRem()}});
+setTimeout(()=>{checkLogin();checkRem()},1500);
+setInterval(()=>{if(!S)return;if(S.daily?.date!==today()){render();checkLogin()}else if(S.st){decay();renderStats();$('bubble').textContent=mood()}},60000);
+
+if(S||!location.hash.startsWith('#z'))render();
+addEventListener('hashchange',async()=>{const h=location.hash.slice(1);if(h.startsWith('f')){try{const c=cleanCard(await unraw(h,'f'));if(S){addFriend(c)}else{pendFriend=c;showPendNote()}}catch(e){}}});
+bootHash().then(()=>{roomKey='';render();if(S)applyPend();else if(pendFriend)showPendNote()});
+
+// ---------- keep this device's save safe ----------
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})})}
+// gentle hint: on iPhone, adding to the home screen keeps the save for good
+(function(){
+  const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  const inLine=/ Line\//i.test(ua);
+  let seen=false;try{seen=localStorage.getItem('adehamu-a2hs')==='1'}catch(e){}
+  if(standalone||seen||!(ios||inLine))return;
+  const b=$('a2hs');
+  $('a2hsMsg').textContent=inLine?'LINEの中では記録が残りにくいよ。右下（または右上）のメニューから「Safariで開く」を選んでね。':'記録をずっと残すには、下の共有ボタン（□↑）から「ホーム画面に追加」して、アイコンから開いてね。';
+  b.classList.remove('hide');
+})();
+}
+</script>
+</body>
+</html>
