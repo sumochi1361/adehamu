@@ -358,12 +358,13 @@ details summary{cursor:pointer;color:var(--sub);font-weight:700;padding:8px 0}
   <p class="small" style="margin:0">ようこそ</p>
   <h1>いっしょに暮らす<br>ハムスターをえらんでね</h1>
   <p class="bubble hide" id="pendNote"></p>
+  <button class="go hide" id="pasteBtn" data-act="pasteCode" style="margin:0 0 14px;background:var(--acc2);color:var(--bg)">引っ越してきた人はこちら（コードを貼りつける）</button>
   <p>タスクをこなすとポイントがもらえて、ごはんやおうちと交換できるよ。ハムスターは元気なまま待っててくれるから、できない日があっても大丈夫。</p>
   <div class="sps" id="spSel"></div>
   <label for="nameIn">おなまえ</label>
   <input id="nameIn" maxlength="12" placeholder="例：もちこ" autocomplete="off">
   <button class="go" id="goBtn" data-act="start" disabled>おむかえする</button>
-  <details class="imp" style="margin-top:18px"><summary>前の記録がある人（引き継ぎコードで続きから）</summary>
+  <details class="imp" id="onbImp" style="margin-top:18px"><summary>前の記録がある人（引き継ぎコードで続きから）</summary>
     <textarea id="impOnb" rows="3" placeholder="引き継ぎコードを貼りつけてね"></textarea>
     <button class="mini" style="width:100%;margin-top:6px" data-act="impOnb">読み込む</button>
   </details>
@@ -492,6 +493,30 @@ details summary{cursor:pointer;color:var(--sub);font-weight:700;padding:8px 0}
   <div class="gres" id="gaRes"></div>
   <p id="gaSum" style="margin:0 0 12px"></p>
   <div class="btns"><button class="go" style="margin:0" data-act="gacha" data-n="1" id="gaAgain">もう1回</button><button class="mini" style="min-height:44px" data-act="gaClose">とじる</button></div>
+</div></div>
+
+<style>
+#moveM .box{max-height:94vh;overflow-y:auto;text-align:center}
+#moveM h2{font-size:24px;margin:4px 0 6px;line-height:1.25}
+.mvSteps{list-style:none;margin:12px 0;padding:0;display:grid;gap:8px;text-align:start}
+.mvSteps li{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:16px;padding:10px 12px;font-weight:700;font-size:15px;line-height:1.4}
+.mvSteps b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center}
+.mvSteps svg{flex:none;width:30px;height:30px}
+#mvCode{width:100%;font:12px/1.3 ui-monospace,monospace;height:3.2em;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);word-break:break-all;margin-top:6px}
+</style>
+<div class="modal hide" id="moveM"><div class="box">
+  <svg class="h" viewBox="-75 -90 150 145" id="mvHam" style="width:110px;height:100px"></svg>
+  <h2>おかえり、<span id="mvName"></span>！</h2>
+  <p style="margin:0;font-weight:700">記録を引き継いだよ。ずっと残すために、ホーム画面に追加してね。</p>
+  <ol class="mvSteps">
+    <li><b>1</b><span>下のボタンで引き継ぎコードをコピー</span></li>
+    <li><b>2</b><span>Safariの共有ボタン <svg viewBox="0 0 30 30" style="vertical-align:-8px;width:26px;height:26px"><rect x="7" y="11" width="16" height="15" rx="3" fill="none" stroke="#0a84ff" stroke-width="2.2"/><path d="M15 3v15M10 8l5-5 5 5" fill="none" stroke="#0a84ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg> →「ホーム画面に追加」</span></li>
+    <li><b>3</b><span>ホーム画面の あでハムちゃん アイコンを開いて「引っ越してきた人はこちら」を押す</span></li>
+  </ol>
+  <button class="go" style="margin:0" data-act="mvCopy" id="mvCopy">① 引き継ぎコードをコピー</button>
+  <textarea id="mvCode" readonly aria-label="引き継ぎコード"></textarea>
+  <p class="small" style="margin:8px 0">ホーム画面のアイコンとSafariは記録の置き場所が別なので、アイコンの方でもう一度コードを貼る必要があるよ。</p>
+  <button class="mini" style="width:100%;min-height:44px" data-act="mvClose">あとで（このままSafariで遊ぶ）</button>
 </div></div>
 
 <div id="tbar" class="hide"><b id="tLeft">5:00</b><span class="tt" id="tName"></span><button class="mini" data-act="tstop">やめる</button></div>
@@ -719,10 +744,29 @@ async function bootHash(){
   const h=location.hash.slice(1);
   if(h.startsWith('f')){try{pendFriend=cleanCard(await unraw(h,'f'))}catch(e){toast('ともだちカードが読めなかったよ')}return}
   if(!h.startsWith('z'))return;
-  try{const o=await unpack(h);if(!S||(o.updatedAt||0)>(S.updatedAt||0)){S=o;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}catch(e){}
+  try{const o=await unpack(h);movedIn=true;if(!S||(o.updatedAt||0)>(S.updatedAt||0)){S=o;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}}catch(e){}
+}
+let movedIn=false;
+const isIOS=()=>{const ua=navigator.userAgent;return /iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)};
+const isApp=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+let moveCode='';
+async function showMoveGuide(){
+  if(!S||!isIOS()||isApp())return;
+  $('mvName').textContent=S.ham.name;$('mvHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  $('mvCopy').disabled=true;$('mvCopy').textContent='じゅんび中…';
+  $('moveM').classList.remove('hide');
+  try{moveCode=await pack(slim(S));$('mvCode').value=moveCode;$('mvCopy').disabled=false;$('mvCopy').textContent='① 引き継ぎコードをコピー'}catch(e){}
+}
+async function pasteCode(){
+  let t='';
+  try{t=await navigator.clipboard.readText()}catch(e){}
+  t=(t||'').trim();
+  if(/^z[cu][0-9a-v]+$/i.test(t.replace(/[\s#]/g,''))){importCode(t,'app');return}
+  const d=$('onbImp');if(d){d.open=true;$('impOnb').focus()}
+  toast('貼りつけられなかったよ。下の欄を長押しして「ペースト」してね');
 }
 async function importCode(code,where){
-  try{const o=await unpack(code);stopTimer();S=o;sel=null;roomKey='';save();render();$('setM').classList.add('hide');toast(`${S.ham.name}の記録を読み込んだよ`);applyPend()}
+  try{const o=await unpack(code);stopTimer();S=o;sel=null;roomKey='';save();render();$('setM').classList.add('hide');toast(`${S.ham.name}の記録を読み込んだよ`);applyPend();if(where!=='app')showMoveGuide()}
   catch(e){toast('コードが読めなかったよ。全部コピーできてるか確かめてね')}
 }
 let writing=Promise.resolve(),synced=false;
@@ -957,7 +1001,7 @@ function render(){
 }
 
 function showOnb(){
-  $('onb').classList.remove('hide');
+  $('onb').classList.remove('hide');$('pasteBtn').classList.toggle('hide',!isApp());
   $('spSel').innerHTML=Object.entries(SPECIES).map(([k,c])=>`<button class="sp" data-act="sp" data-v="${k}" aria-pressed="${k===pickSp}"><svg viewBox="-75 -60 150 115">${hamG(k)}</svg><b>${c.n}</b><span>${c.d}</span></button>`).join('');
 }
 
@@ -1029,7 +1073,12 @@ document.addEventListener('click',e=>{
   if(a==='sp'){pickSp=b.dataset.v;showOnb();return}
   if(a==='start'){const n=$('nameIn').value.trim();if(!n)return;S=fresh(pickSp,n);ensureDay();save();render();toast(`${n}がやってきた！`);applyPend();setTimeout(checkLogin,2600);return}
   if(a==='a2hsOk'){$('a2hs').classList.add('hide');try{localStorage.setItem('adehamu-a2hs','1')}catch(e){}return}
-  if(a==='impOnb'){const v=$('impOnb').value.trim();if(!v){toast('コードを貼りつけてね');return}importCode(v);return}
+  if(a==='impOnb'){const v=$('impOnb').value.trim();if(!v){toast('コードを貼りつけてね');return}importCode(v,isApp()?'app':'');return}
+  if(a==='pasteCode'){pasteCode();return}
+  if(a==='mvCopy'){const t=$('mvCode');t.value=moveCode;t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+    if(!ok){try{navigator.clipboard.writeText(moveCode).then(()=>{toast('コピーしたよ')},()=>toast('下の欄を長押しして全部コピーしてね'))}catch(e){toast('下の欄を長押しして全部コピーしてね')}}else toast('コピーしたよ');
+    b.textContent='コピーしたよ ✓';return}
+  if(a==='mvClose'){$('moveM').classList.add('hide');return}
   if(!S)return;
   if(a==='tab'){tab=b.dataset.v;render()}
   else if(a==='cycleD'){const j=judge($('newT').value);if(!j)return;ovD=((ovD??j.d)+1)%3;updAuto()}
@@ -1200,7 +1249,7 @@ function showRem(r){
 }
 function closeRem(){remCur=null;$('remM').classList.add('hide');document.title=baseTitle;setTimeout(checkRem,500)}
 function checkRem(){
-  if(!S||isOpen('onb')||isOpen('remM')||isOpen('lbM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM'))return;
+  if(!S||isOpen('onb')||isOpen('remM')||isOpen('lbM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM')||isOpen('moveM'))return;
   ensureDay();const now=Date.now();
   const t=S.tasks.find(x=>!x.done&&x.remAt&&x.remAt<=now&&!x.remShown);
   if(t){t.remShown=true;save();renderTasks();showRem({kind:'task',id:t.id,title:t.t});return}
@@ -1432,7 +1481,7 @@ function gacha(n){
 
 // ---------- login bonus ----------
 function checkLogin(){
-  if(!S||isOpen('onb')||isOpen('remM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM'))return;
+  if(!S||isOpen('onb')||isOpen('remM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM')||isOpen('moveM'))return;
   ensureDay();if(S.login.date===today())return;
   const idx=S.login.n%7;
   $('lbHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
@@ -1447,7 +1496,7 @@ setInterval(()=>{if(!S)return;if(S.daily?.date!==today()){render();checkLogin()}
 
 if(S||!location.hash.startsWith('#z'))render();
 addEventListener('hashchange',async()=>{const h=location.hash.slice(1);if(h.startsWith('f')){try{const c=cleanCard(await unraw(h,'f'));if(S){addFriend(c)}else{pendFriend=c;showPendNote()}}catch(e){}}});
-bootHash().then(()=>{roomKey='';render();if(S)applyPend();else if(pendFriend)showPendNote()});
+bootHash().then(()=>{roomKey='';render();if(S)applyPend();else if(pendFriend)showPendNote();if(movedIn)showMoveGuide()});
 
 // ---------- keep this device's save safe ----------
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
