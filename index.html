@@ -647,25 +647,36 @@ const ACC=[
   {id:'witch',n:'まじょのぼうし',r:'EV',ev:'hallo',p:200,d:'トリック・オア・トリート',svg:`<ellipse cx="0" cy="-44" rx="46" ry="9" fill="#4b2a6b"/><path d="M-22 -46L10 -102L22 -46Z" fill="#4b2a6b"/><path d="M-21 -54h43v7h-43Z" fill="#ffc93c"/>`,ic:'translate(30 88) scale(.75)'},
   {id:'crown',n:'おうかん',r:'SR',d:'えらばれしハム',svg:`<path d="M-24 -44l-6 -26 14 14 16 -22 16 22 14 -14 -6 26Z" fill="#ffc93c" stroke="#d99a00" stroke-width="2" stroke-linejoin="round"/><circle cx="0" cy="-54" r="4" fill="#e5483d"/>`,ic:'translate(30 88) scale(1)'}
 ];
-function hamG(sp,wear){
+function hamG(sp,wear,stg){
+  // stg: 0 = あかちゃん, 1 = こども, 2 = おとな
+  stg=stg===undefined?1:stg;
   const ac=wear&&ACC.find(a=>a.id===wear);
   const c=SPECIES[sp]||SPECIES.golden;
-  return `<circle cx="-32" cy="-38" r="14" fill="${c.body}"/><circle cx="32" cy="-38" r="14" fill="${c.body}"/>
-  <circle cx="-32" cy="-38" r="8" fill="#f4a7a7"/><circle cx="32" cy="-38" r="8" fill="#f4a7a7"/>
-  <ellipse cx="0" cy="0" rx="62" ry="50" fill="${c.body}"/>
-  ${c.stripe?`<ellipse cx="0" cy="-34" rx="5" ry="16" fill="${c.stripe}"/>`:''}
-  <ellipse cx="0" cy="20" rx="42" ry="29" fill="${c.belly}"/>
-  ${c.brow?`<ellipse cx="-21" cy="-22" rx="7" ry="3" fill="#fff"/><ellipse cx="21" cy="-22" rx="7" ry="3" fill="#fff"/>`:''}
-  <g class="eo"><circle cx="-21" cy="-9" r="6.5" fill="#2b1a12"/><circle cx="21" cy="-9" r="6.5" fill="#2b1a12"/>
-  <circle cx="-19" cy="-11" r="2.2" fill="#fff"/><circle cx="23" cy="-11" r="2.2" fill="#fff"/></g>
-  <path class="ec" d="M-28-9q7 6 14 0M14-9q7 6 14 0" stroke="#2b1a12" stroke-width="3" fill="none" stroke-linecap="round"/>
-  <ellipse class="ck" cx="-38" cy="8" rx="10" ry="6.5" fill="#ff9e9e" opacity=".6"/><ellipse class="ck" cx="38" cy="8" rx="10" ry="6.5" fill="#ff9e9e" opacity=".6"/>
-  <ellipse cx="0" cy="2" rx="4.5" ry="3.2" fill="#e57f7f"/>
-  <path d="M0 5v4M0 9q-5 5-9 0M0 9q5 5 9 0" stroke="#7a4a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-  ${ac?ac.svg:''}
-  <ellipse cx="-14" cy="44" rx="9" ry="6" fill="#f7c4c4"/><ellipse cx="14" cy="44" rx="9" ry="6" fill="#f7c4c4"/>
-  <ellipse cx="-12" cy="28" rx="7" ry="5" fill="#f7c4c4"/><ellipse cx="12" cy="28" rx="7" ry="5" fill="#f7c4c4"/>`;
+  const er=[10,14,15][stg],ey=[-36,-38,-39][stg],ex=[30,32,33][stg];
+  const ry=[44,50,52][stg],rx=[58,62,63][stg];
+  const eyeR=[8.5,6.5,5.8][stg],eyeY=[-6,-9,-10][stg],eyeX=[22,21,21][stg];
+  const ckO=[.85,.6,.45][stg];
+  return `<circle cx="${-ex}" cy="${ey}" r="${er}" fill="${c.body}"/><circle cx="${ex}" cy="${ey}" r="${er}" fill="${c.body}"/>
+  <circle cx="${-ex}" cy="${ey}" r="${er*.57}" fill="#f4a7a7"/><circle cx="${ex}" cy="${ey}" r="${er*.57}" fill="#f4a7a7"/>
+  <ellipse cx="0" cy="${50-ry}" rx="${rx}" ry="${ry}" fill="${c.body}"/>
+  ${stg===0?`<path d="M-3 -40q-2-12 6-14q-3 5 1 9q-4 0-7 5Z" fill="${c.stripe||c.body}" stroke="${c.stripe?'none':'#00000022'}" stroke-width="1"/>`:''}
+  ${c.stripe&&stg>0?`<ellipse cx="0" cy="${stg===2?-36:-34}" rx="${stg===2?6:5}" ry="${stg===2?19:16}" fill="${c.stripe}"/>`:''}
+  <ellipse cx="0" cy="${stg===0?22:20}" rx="${stg===0?38:42}" ry="${stg===0?24:stg===2?31:29}" fill="${c.belly}"/>
+  ${c.brow?`<ellipse cx="-21" cy="${eyeY-13}" rx="7" ry="3" fill="#fff"/><ellipse cx="21" cy="${eyeY-13}" rx="7" ry="3" fill="#fff"/>`:''}
+  <g class="eo"><circle cx="${-eyeX}" cy="${eyeY}" r="${eyeR}" fill="#2b1a12"/><circle cx="${eyeX}" cy="${eyeY}" r="${eyeR}" fill="#2b1a12"/>
+  <circle cx="${-eyeX+2.2}" cy="${eyeY-2.4}" r="${stg===0?3.2:2.2}" fill="#fff"/><circle cx="${eyeX+2.2}" cy="${eyeY-2.4}" r="${stg===0?3.2:2.2}" fill="#fff"/>
+  ${stg===0?`<circle cx="${-eyeX-2.5}" cy="${eyeY+3}" r="1.5" fill="#fff"/><circle cx="${eyeX-2.5}" cy="${eyeY+3}" r="1.5" fill="#fff"/>`:''}</g>
+  <path class="ec" d="M${-eyeX-7} ${eyeY}q7 6 14 0M${eyeX-7} ${eyeY}q7 6 14 0" stroke="#2b1a12" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <ellipse class="ck" cx="-38" cy="${stg===0?10:8}" rx="${stg===0?11:10}" ry="${stg===0?7.5:6.5}" fill="#ff9e9e" opacity="${ckO}"/><ellipse class="ck" cx="38" cy="${stg===0?10:8}" rx="${stg===0?11:10}" ry="${stg===0?7.5:6.5}" fill="#ff9e9e" opacity="${ckO}"/>
+  <ellipse cx="0" cy="${stg===0?5:2}" rx="${stg===0?3.8:4.5}" ry="${stg===0?2.8:3.2}" fill="#e57f7f"/>
+  ${stg===0?`<path d="M0 8v3M0 11q-4 4-7 0M0 11q4 4 7 0" stroke="#7a4a3a" stroke-width="1.6" fill="none" stroke-linecap="round"/>`
+   :`<path d="M0 5v4M0 9q-5 5-9 0M0 9q5 5 9 0" stroke="#7a4a3a" stroke-width="1.8" fill="none" stroke-linecap="round"/>`}
+  ${stg===2?`<path d="M-26 2l-24-5M-26 6l-25 1M-26 10l-22 6M26 2l24-5M26 6l25 1M26 10l22 6" stroke="#7a5a40" stroke-width="1.3" opacity=".55" stroke-linecap="round"/>`:''}
+  ${ac?`<g transform="translate(0 ${['scarf','bowtie'].includes(ac.id)?0:['glasses','sung'].includes(ac.id)?[3,0,-1][stg]:[12,0,-4][stg]})">${ac.svg}</g>`:''}
+  <ellipse cx="-14" cy="44" rx="${stg===0?7:9}" ry="${stg===0?5:6}" fill="#f7c4c4"/><ellipse cx="14" cy="44" rx="${stg===0?7:9}" ry="${stg===0?5:6}" fill="#f7c4c4"/>
+  <ellipse cx="-12" cy="${stg===0?30:28}" rx="${stg===0?5.5:7}" ry="${stg===0?4:5}" fill="#f7c4c4"/><ellipse cx="12" cy="${stg===0?30:28}" rx="${stg===0?5.5:7}" ry="${stg===0?4:5}" fill="#f7c4c4"/>`;
 }
+const stgOf=lv=>lv<3?0:lv<6?1:2;
 
 const ICON={
   seed:`<g transform="rotate(-25 30 30)"><path d="M30 8C42 20 42 40 30 52C18 40 18 20 30 8Z" fill="#2f2a26"/><path d="M30 12v36M25 18q-2 12 0 26M35 18q2 12 0 26" stroke="#e8e2d6" stroke-width="2" fill="none"/></g>`,
@@ -772,9 +783,9 @@ function renderZukan(){
   const H2=S.hams||[],have=k=>S.ham.sp===k||H2.some(h=>h.sp===k);
   $('zkTitle').textContent=`ハムスター図鑑（${1+H2.length}/${Object.keys(SPECIES).length}）`;
   $('zkList').innerHTML=Object.entries(SPECIES).map(([k,c])=>{
-    if(S.ham.sp===k)return `<div class="zc now"><svg viewBox="-75 -90 150 145">${hamG(k,S.ham.wear)}</svg><b>${esc(S.ham.name)}</b><span class="small">${c.n}・Lv.${lvOf(S.ham.exp)}<br>いっしょに${daysWith(S.ham.born)}日目</span><span class="small" style="color:var(--acc);font-weight:800">いま遊んでるよ</span></div>`;
+    if(S.ham.sp===k)return `<div class="zc now"><svg viewBox="-75 -90 150 145">${hamG(k,S.ham.wear,stgOf(lvOf(S.ham.exp)))}</svg><b>${esc(S.ham.name)}</b><span class="small">${c.n}・Lv.${lvOf(S.ham.exp)}<br>いっしょに${daysWith(S.ham.born)}日目</span><span class="small" style="color:var(--acc);font-weight:800">いま遊んでるよ</span></div>`;
     const h=H2.find(x=>x.sp===k);
-    if(h)return `<div class="zc"><svg viewBox="-75 -90 150 145">${hamG(k,h.wear)}</svg><b>${esc(h.name)}</b><span class="small">${c.n}・Lv.${lvOf(h.exp)}<br>いっしょに${daysWith(h.born)}日目</span><button class="buy" data-act="zkSwitch" data-sp="${k}">このこと遊ぶ</button></div>`;
+    if(h)return `<div class="zc"><svg viewBox="-75 -90 150 145">${hamG(k,h.wear,stgOf(lvOf(h.exp)))}</svg><b>${esc(h.name)}</b><span class="small">${c.n}・Lv.${lvOf(h.exp)}<br>いっしょに${daysWith(h.born)}日目</span><button class="buy" data-act="zkSwitch" data-sp="${k}">このこと遊ぶ</button></div>`;
     if(zkName===k)return `<div class="zc"><svg viewBox="-75 -90 150 145">${hamG(k,'')}</svg><b>${c.n}</b><input id="zkIn" maxlength="12" placeholder="おなまえ"><button class="buy" data-act="zkAdopt" data-sp="${k}">おむかえする（${ADOPT}pt）</button><button class="mini" data-act="zkCancel" style="width:100%">やめる</button></div>`;
     return `<div class="zc no"><svg viewBox="-75 -90 150 145">${hamG(k,'')}</svg><b>？？？</b><span class="small">${c.n}<br>${c.d}</span><button class="buy" data-act="zkPick" data-sp="${k}" ${S.pts<ADOPT?'disabled':''}>${ADOPT}pt でお迎え</button></div>`;
   }).join('');
@@ -924,7 +935,7 @@ const isApp=()=>!!(navigator.standalone||matchMedia('(display-mode: standalone)'
 let moveCode='';
 async function showMoveGuide(){
   if(!S||!isIOS()||isApp())return;
-  $('mvName').textContent=S.ham.name;$('mvHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  $('mvName').textContent=S.ham.name;$('mvHam').innerHTML=hamG(S.ham.sp,S.ham.wear,stgOf(level().lv));
   $('mvCopy').disabled=true;$('mvCopy').textContent='じゅんび中…';
   $('moveM').classList.remove('hide');
   try{moveCode=await pack(slim(S));$('mvCode').value=moveCode;$('mvCopy').disabled=false;$('mvCopy').textContent='① 引き継ぎコードをコピー'}catch(e){}
@@ -989,7 +1000,7 @@ function drawRoom(){
   if(has('sand'))s+=F('sand',`<g transform="translate(278 250)"><ellipse rx="44" ry="15" fill="#c9c3b8"/><ellipse cy="-3" rx="38" ry="10" fill="#f3e3b3"/><circle cx="-12" cy="-4" r="1.6" fill="#d8c48f"/><circle cx="8" cy="-2" r="1.6" fill="#d8c48f"/><circle cx="20" cy="-6" r="1.6" fill="#d8c48f"/></g>`);
   if(has('cushion'))s+=F('cushion',`<g transform="translate(205 222)">${[0,40,80,120,160,200,240,280,320].map(a=>`<ellipse cx="0" cy="-30" rx="14" ry="22" transform="scale(1.5 .5) rotate(${a})" fill="#ffc93c"/>`).join('')}<ellipse rx="34" ry="12" fill="#8a5a2b"/></g>`);
   s+=`<g id="hamPos" data-act="pet" style="transform:translate(${H.x}px,${H.y}px)"><ellipse rx="${58*sc}" ry="${9*sc}" fill="#00000022"/>
-   <g transform="translate(0 ${-50*sc}) scale(${sc})"><g id="hamHop"><g id="hamBob">${hamG(S.ham.sp,S.ham.wear)}<g id="hamFood"></g></g></g></g>
+   <g transform="translate(0 ${-50*sc}) scale(${sc})"><g id="hamHop"><g id="hamBob">${hamG(S.ham.sp,S.ham.wear,stgOf(level().lv))}<g id="hamFood"></g></g></g></g>
    <text id="hamSay" text-anchor="middle" y="${-112*sc}" font-size="17" font-weight="800" fill="#3b2414" stroke="#fffdf6" stroke-width="5" paint-order="stroke" font-family="'M PLUS Rounded 1c',sans-serif"></text></g>`;
   $('room').innerHTML=s;$('room').classList.remove('spin');
   H.tok++;H.busy=false;hamSchedule();
@@ -1428,10 +1439,10 @@ function showPendNote(){
 function ago(t){const m=Math.floor((Date.now()-t)/6e4);return m<1?'たったいま':m<60?`${m}分前`:m<1440?`${Math.floor(m/60)}時間前`:`${Math.floor(m/1440)}日前`}
 function renderFriends(){
   if(!S||!$('fList'))return;
-  $('myCardHam').innerHTML=hamG(S.ham.sp,S.ham.wear);$('myCardName').textContent=S.ham.name;
+  $('myCardHam').innerHTML=hamG(S.ham.sp,S.ham.wear,stgOf(level().lv));$('myCardName').textContent=S.ham.name;
   if(tab==='f')refreshCard();
   const F=S.friends||[];$('fCnt').textContent=F.length?`${F.length}ひき`:'';
-  $('fList').innerHTML=F.length?F.map(f=>`<div class="fr"><svg viewBox="-75 -90 150 145">${hamG(f.sp,f.w)}</svg><div>
+  $('fList').innerHTML=F.length?F.map(f=>`<div class="fr"><svg viewBox="-75 -90 150 145">${hamG(f.sp,f.w,stgOf(f.lv))}</svg><div>
     <button class="x" data-act="delFriend" data-id="${esc(f.id)}" aria-label="ともだちから外す">✕</button>
     <b>${esc(f.n)}</b> <span class="tag">${SPECIES[f.sp].n} Lv.${f.lv}</span>
     <div class="small">きょう${f.t}こ・れんぞく${f.k}日・ぜんぶで${f.a}こ</div>
@@ -1445,7 +1456,7 @@ const isOpen=id=>!$(id).classList.contains('hide');
 function chirp(){try{const A=window.AudioContext||window.webkitAudioContext;const c=new A();[880,1175].forEach((f,i)=>{const o=c.createOscillator(),g=c.createGain();o.frequency.value=f;g.gain.setValueAtTime(.12,c.currentTime+i*.15);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+i*.15+.14);o.connect(g);g.connect(c.destination);o.start(c.currentTime+i*.15);o.stop(c.currentTime+i*.15+.15)})}catch(e){}}
 function showRem(r){
   remCur=r;const n=S.ham.name;
-  $('remHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  $('remHam').innerHTML=hamG(S.ham.sp,S.ham.wear,stgOf(level().lv));
   const B=(a,t,main)=>`<button class="${main?'go':'mini'}" style="margin:0;min-height:${main?56:44}px" data-act="${a}">${t}</button>`;
   if(r.kind==='task'){
     $('remTitle').textContent=`${n}「時間だよ〜」`;
@@ -1489,7 +1500,7 @@ function choose(avoid){
 const PICKLINE=['これにしよ！','まずはこれだけでいいよ','これならできそう！','これからいってみよ〜'];
 function showPick(avoid){
   ensureDay();const p=choose(avoid);pickCur=p;
-  const n=S.ham.name;$('remHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  const n=S.ham.name;$('remHam').innerHTML=hamG(S.ham.sp,S.ham.wear,stgOf(level().lv));
   const B=(a,t,main)=>`<button class="${main?'go':'mini'}" style="margin:0;min-height:${main?56:44}px" data-act="${a}">${t}</button>`;
   if(!p){$('remTitle').textContent=`${n}「ぜんぶおわってる！」`;$('remMsg').textContent='きょうはもう十分がんばったよ。ゆっくりしよ。';$('remBtns').innerHTML=B('remClose','とじる',1)}
   else{
@@ -1508,7 +1519,7 @@ function drawWork(talk){
   $('wScene').innerHTML=`<circle id="wGlow" cx="70" cy="40" r="60" fill="#ffd84d" opacity=".35"/>
   <path d="M60 20h22l12 30H48Z" fill="#ffd84d"/><rect x="69" y="50" width="4" height="90" fill="#8a6a4a"/>
   <rect x="20" y="150" width="260" height="14" rx="4" fill="#a0683c"/><rect x="36" y="164" width="12" height="46" fill="#7a4f2c"/><rect x="252" y="164" width="12" height="46" fill="#7a4f2c"/>
-  <g transform="translate(160 112) scale(.75)"><g id="wBob">${hamG(S.ham.sp,S.ham.wear)}</g></g>
+  <g transform="translate(160 112) scale(.75)"><g id="wBob">${hamG(S.ham.sp,S.ham.wear,stgOf(level().lv))}</g></g>
   <path d="M118 150l42-10 42 10Z" fill="#fff"/><path d="M118 150l42-10v10Z" fill="#f1ebe0"/><path d="M160 140v10" stroke="#ccc"/>
   <g id="wPen"><rect x="180" y="118" width="5" height="30" rx="2" fill="#ff6b57" transform="rotate(25 182 148)"/></g>
   <g transform="translate(222 40)"><rect x="-70" y="-24" width="140" height="44" rx="18" fill="#fffdf6"/><path d="M-30 18l-8 16 22-16Z" fill="#fffdf6"/><text text-anchor="middle" y="5" font-size="15" font-weight="700" fill="#3b2414" font-family="'M PLUS Rounded 1c',sans-serif" id="wTalk"></text></g>`;
@@ -1595,7 +1606,7 @@ function openSanpo(){
   SP={tok:0,x:205,y:258,end:Date.now()+SP_LEN,g:{health:0,exercise:0,happy:0},last:-1,seen:new Set(),tm:0,st:0,iv:setInterval(spTick,500)};
   const k=stage(level().lv)[1]*.55;
   $('spScene').innerHTML=spRoom()+`<g id="spPos" style="transform:translate(${SP.x}px,${SP.y}px)"><ellipse rx="${58*k}" ry="${9*k}" fill="#00000030"/>
-    <g transform="translate(0 ${-50*k}) scale(${k})"><g id="spBob">${hamG(S.ham.sp,S.ham.wear)}</g></g>
+    <g transform="translate(0 ${-50*k}) scale(${k})"><g id="spBob">${hamG(S.ham.sp,S.ham.wear,stgOf(level().lv))}</g></g>
     <text id="spSay" text-anchor="middle" y="${-118*k}" font-size="15" font-weight="800" fill="#3b2414" stroke="#fffdf6" stroke-width="5" paint-order="stroke" font-family="'M PLUS Rounded 1c',sans-serif"></text></g>`;
   $('spRun').classList.remove('hide');$('spDone').classList.add('hide');
   $('spOv').classList.remove('hide');spBars();spTick();
@@ -1695,7 +1706,7 @@ function checkLogin(){
   if(!S||isOpen('onb')||isOpen('remM')||isOpen('workOv')||isOpen('spOv')||isOpen('gaM')||isOpen('moveM')||isOpen('zkM'))return;
   ensureDay();if(S.login.date===today())return;
   const idx=S.login.n%7;
-  $('lbHam').innerHTML=hamG(S.ham.sp,S.ham.wear);
+  $('lbHam').innerHTML=hamG(S.ham.sp,S.ham.wear,stgOf(level().lv));
   $('lbTitle').textContent=`ログインボーナス ${S.login.n+1}日目`;
   $('lbStamps').innerHTML=LOGIN.map((p,i)=>`<div class="${i<idx?'got':i===idx?'now':''}">${i+1}日<b>${i<idx?'✓':p}</b></div>`).join('');
   $('lbMsg').textContent=`${S.ham.name}「きてくれてうれしい！ +${LOGIN[idx]}pt」`;
