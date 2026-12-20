@@ -495,6 +495,8 @@ details summary{cursor:pointer;color:var(--sub);font-weight:700;padding:8px 0}
 #spScene{width:100%;display:block;border-radius:20px;background:#f4ead8;cursor:pointer;touch-action:manipulation}
 .spbars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;background:var(--card);border-radius:18px;padding:10px 12px}
 .spbars .sb em{font-style:normal;color:var(--acc);font-size:12px;margin-left:4px}
+@keyframes pop{0%{transform:scale(0) translateY(20px);opacity:0}60%{transform:scale(1.2);opacity:1}100%{transform:scale(1)}}
+.spPop{transform-box:fill-box;transform-origin:center;animation:pop .6s ease-out}
 #spBob{transform-box:fill-box;transform-origin:50% 100%;animation:bob 2.4s ease-in-out infinite}
 #spBob.walk{animation:waddle .32s ease-in-out infinite}
 #spBob.hop{animation:hop .9s ease-out}
@@ -1573,9 +1575,9 @@ function fitSay(tid,pid,W){
 // ---------- へやんぽ ----------
 const SP_COOL=60*60000,SP_LEN=180000;
 const SPOTS=[
-  {x:68,y:272,t:'ダンボールのにおい〜'},{x:72,y:192,t:'ソファーの下、落ちつく〜'},{x:338,y:182,t:'本だなのすきまをたんけん！'},
-  {x:205,y:258,t:'ラグふかふか〜'},{x:318,y:286,t:'スリッパ発見！'},{x:200,y:172,t:'おひさまぽかぽか'},
-  {x:208,y:222,t:'テーブルの下は秘密基地'},{x:360,y:240,t:'くつした…ふしぎなにおい'}
+  {x:68,y:272,t:'ダンボールのにおい〜',p:'ダンボールの中'},{x:72,y:192,t:'ソファーの下、落ちつく〜',p:'ソファーの下'},{x:338,y:182,t:'本だなのすきまをたんけん！',p:'本だなのすきま'},
+  {x:205,y:258,t:'ラグふかふか〜',p:'ラグの下'},{x:318,y:286,t:'スリッパ発見！',p:'スリッパの中'},{x:200,y:172,t:'おひさまぽかぽか',p:'窓ぎわ'},
+  {x:208,y:222,t:'テーブルの下は秘密基地',p:'テーブルの下'},{x:360,y:240,t:'くつした…ふしぎなにおい',p:'くつしたのそば'}
 ];
 let SP=null;
 function spRoom(){
@@ -1607,6 +1609,7 @@ function openSanpo(){
   const k=stage(level().lv)[1]*.55;
   $('spScene').innerHTML=spRoom()+`<g id="spPos" style="transform:translate(${SP.x}px,${SP.y}px)"><ellipse rx="${58*k}" ry="${9*k}" fill="#00000030"/>
     <g transform="translate(0 ${-50*k}) scale(${k})"><g id="spBob">${hamG(S.ham.sp,S.ham.wear,stgOf(level().lv))}</g></g>
+    <g id="spFind"></g>
     <text id="spSay" text-anchor="middle" y="${-118*k}" font-size="15" font-weight="800" fill="#3b2414" stroke="#fffdf6" stroke-width="5" paint-order="stroke" font-family="'M PLUS Rounded 1c',sans-serif"></text></g>`;
   $('spRun').classList.remove('hide');$('spDone').classList.add('hide');
   $('spOv').classList.remove('hide');spBars();spTick();
@@ -1630,8 +1633,27 @@ async function spNext(){
   const p=SPOTS[i];spSay('');
   await spWalk(p.x+Math.random()*10-5,p.y);if(!ok())return;
   spSay(p.t);spHop();SP.seen.add(i);spGain(4,3,2);
+  // rare find: about 3% at each spot, once per walk
+  if(!SP.found&&Math.random()<.03){
+    await spWait(1300);if(!ok())return;
+    spFind(p);
+    await spWait(2800);if(!ok())return;
+    $('spFind').innerHTML='';
+  }
   await spWait(2300+Math.random()*1500);if(!ok())return;
   spNext();
+}
+function spFind(p){
+  const r=Math.random(),rar=r<.03?'SR':r<.15?'R':'N',pool=GPOOL[rar],id=pool[Math.floor(Math.random()*pool.length)],it=itemOf(id);
+  let note='';
+  if(rar==='N'){S.inv[id]=(S.inv[id]||0)+1;note='もちものに入れたよ'}
+  else{const isAcc=ACC.some(a=>a.id===id),list=isAcc?S.acc:S.owned;
+    if(list.includes(id)){S.pts+=GREF[rar];note=`もう持ってたから +${GREF[rar]}pt`}else{list.push(id);note=isAcc?'もちものからつけられるよ':'もちものからおへやに置けるよ'}}
+  SP.found={id,rar,n:it.n,p:p.p,note};save();
+  const k=stage(level().lv)[1]*.55;
+  $('spFind').innerHTML=`<g transform="translate(0 ${-118*k-44})"><g class="spPop"><circle r="26" fill="${rar==='SR'?'#fff1b8':rar==='R'?'#d8ecfb':'#fffdf6'}" stroke="${rar==='SR'?'#ffc93c':rar==='R'?'#4aa3df':'#e2c286'}" stroke-width="3"/><g transform="translate(-21 -21) scale(.7)">${ICON[id]}</g></g></g>`;
+  spSay('なにか見つけた！');spHop();
+  toast(`${p.p}で「${it.n}」を見つけた！${rar==='N'?'':`（${rar}）`} ${note}`);
 }
 $('spScene').addEventListener('click',async e=>{
   if(!SP||SP.done)return;
@@ -1658,7 +1680,7 @@ function endSanpo(full){
   $('spRun').classList.add('hide');$('spDone').classList.remove('hide');
   $('spDoneT').textContent=full?'たくさん歩いて、まんぞく！':'おかえり！';
   const g=Object.fromEntries(Object.entries(SP.g).filter(([,v])=>v>0));
-  $('spDoneM').textContent=(Object.keys(g).length?fxText(g):'ちょっとだけのおさんぽだったね')+`　／　見つけた場所 ${SP.seen.size}/${SPOTS.length}`;
+  $('spDoneM').textContent=(Object.keys(g).length?fxText(g):'ちょっとだけのおさんぽだったね')+`　／　見つけた場所 ${SP.seen.size}/${SPOTS.length}`+(SP.found?`　／　${SP.found.p}で「${SP.found.n}」を見つけたよ！`:'');
 }
 function closeSanpo(){if(SP){if(!SP.done)endSanpo(false);clearInterval(SP.iv);SP=null}$('spOv').classList.add('hide');setTimeout(()=>{checkLogin();checkRem()},400)}
 
